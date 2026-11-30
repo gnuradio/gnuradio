@@ -1151,20 +1151,25 @@ class MainWindow(QMainWindow, base.Component):
         if self.currentFlowgraphScene.saved:
             self.tabWidget.removeTab(tab_index)
         else:
-            message = None
-            if file_path:
-                message = f"Save changes to {os.path.basename(file_path)} before closing? Your changes will be lost otherwise."
-            else:
-                message = "This flowgraph has not been saved"  # TODO: Revise text
+            name = os.path.basename(file_path) if file_path else "Untitled flowgraph"
+            message = (
+                f"Save changes to {name} before closing? "
+                "Your changes will be lost if you don't save them."
+            )
 
-            response = QMessageBox.question(
-                None,
-                "Save flowgraph?",
-                message,
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Question)
+            box.setWindowTitle("Save flowgraph?")
+            box.setText(message)
+            box.setStandardButtons(
                 QMessageBox.StandardButton.Discard |
                 QMessageBox.StandardButton.Cancel |
-                QMessageBox.StandardButton.Save,
+                QMessageBox.StandardButton.Save
             )
+            box.button(QMessageBox.StandardButton.Discard).setText("Don't Save")
+            box.setDefaultButton(QMessageBox.StandardButton.Save)
+            box.exec()
+            response = box.standardButton(box.clickedButton())
 
             if response == QMessageBox.StandardButton.Discard:
                 file_path = self.currentFlowgraphScene.filename
