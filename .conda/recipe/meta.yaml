@@ -83,7 +83,8 @@ requirements:
   # gnuradio.qtgui
     - pyqt
     - qt-main
-    - qwt
+    # Qwt 6.2 is built with Qt 5; newer conda-forge builds use Qt 6.
+    - qwt 6.2.*
   # gnuradio.soapy
     - soapysdr
   # gnuradio.uhd
