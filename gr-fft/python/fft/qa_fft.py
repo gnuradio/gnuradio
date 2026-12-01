@@ -9,6 +9,8 @@
 #
 
 
+import numpy
+
 from gnuradio import gr, gr_unittest, fft, blocks
 
 # Note: Octave code to verify these results:
@@ -282,11 +284,113 @@ class test_fft(gr_unittest.TestCase):
 
     def test_303_test_window_setter(self):
         """
-        Test whether the window setter correctly returns False for lengths != FFT length.
+        Test whether the window setter rejects lengths != input length.
         """
         for fftlength in [1, 2, 3] + [2**i for i in range(2, 10)] + list(primes):
             self.assertTrue(self._set_length_and_test(fftlength, fftlength))
             self.assertFalse(self._set_length_and_test(fftlength, fftlength + 2))
+
+    def _run_padded_fft(self,
+                        src_data,
+                        forward,
+                        window,
+                        shift,
+                        input_type,
+                        input_size=2,
+                        fft_size=4):
+        if input_type == 'complex':
+            src = blocks.vector_source_c(src_data)
+            s2v = blocks.stream_to_vector(gr.sizeof_gr_complex, input_size)
+            op = fft.fft_vcc(
+                fft_size, forward, window, shift, input_size=input_size)
+        else:
+            src = blocks.vector_source_f(src_data)
+            s2v = blocks.stream_to_vector(gr.sizeof_float, input_size)
+            op = fft.fft_vfc(
+                fft_size, forward, window, shift, input_size=input_size)
+        v2s = blocks.vector_to_stream(gr.sizeof_gr_complex, fft_size)
+        dst = blocks.vector_sink_c()
+        tb = gr.top_block()
+        tb.connect(src, s2v, op, v2s, dst)
+        tb.run()
+        return dst.data()
+
+    def test_304_zero_padding_complex_forward(self):
+        result = self._run_padded_fft(
+            (1, 2, 3, 4), True, [], False, 'complex')
+        expected = (3, 1 - 2j, -1, 1 + 2j,
+                    7, 3 - 4j, -1, 3 + 4j)
+        self.assertComplexTuplesAlmostEqual(expected, result, 6)
+
+    def test_305_zero_padding_float_forward_with_window(self):
+        result = self._run_padded_fft((1, 2), True, [2, 3], False, 'float')
+        expected = (8, 2 - 6j, -4, 2 + 6j)
+        self.assertComplexTuplesAlmostEqual(expected, result, 6)
+
+    def test_306_zero_padding_complex_reverse_with_shift(self):
+        result = self._run_padded_fft((1, 2), False, [], True, 'complex')
+        expected = (3, -1 - 2j, -1, -1 + 2j)
+        self.assertComplexTuplesAlmostEqual(expected, result, 6)
+
+    def test_307_zero_padding_float_reverse(self):
+        result = self._run_padded_fft((1, 2), False, [], False, 'float')
+        expected = (3, 1 + 2j, -1, 1 - 2j)
+        self.assertComplexTuplesAlmostEqual(expected, result, 6)
+
+    def test_308_padded_window_setter(self):
+        fft_block = fft.fft_vcc(4, True, [], input_size=2)
+        self.assertTrue(fft_block.set_window([1, 1]))
+        self.assertFalse(fft_block.set_window([1, 1, 1, 1]))
+
+    def test_309_reject_input_larger_than_fft(self):
+        with self.assertRaises(ValueError):
+            fft.fft_vcc(4, True, [], input_size=5)
+
+    def test_310_zero_padding_odd_reverse_with_shift(self):
+        src_data = (1, 2, 3)
+        window = (1, 2, 1)
+        padded = numpy.zeros(5, dtype=numpy.complex64)
+        padded[:len(src_data)] = numpy.multiply(src_data, window)
+        expected = numpy.fft.ifft(numpy.fft.ifftshift(padded)) * len(padded)
+        result = self._run_padded_fft(src_data,
+                                      False,
+                                      window,
+                                      True,
+                                      'complex',
+                                      input_size=3,
+                                      fft_size=5)
+        self.assertComplexTuplesAlmostEqual(expected, result, 6)
+
+    def test_311_explicit_default_and_negative_input_size(self):
+        fft_block = fft.fft_vcc(4, True, [], input_size=0)
+        self.assertEqual(4 * gr.sizeof_gr_complex,
+                         fft_block.input_signature().sizeof_stream_item(0))
+        with self.assertRaises(ValueError):
+            fft.fft_vcc(4, True, [], input_size=-1)
+
+    def test_312_zero_padding_float_reverse_with_shift(self):
+        result = self._run_padded_fft((1, 2), False, [2, 3], True, 'float')
+        expected = (8, -2 - 6j, -4, -2 + 6j)
+        self.assertComplexTuplesAlmostEqual(expected, result, 6)
+
+    def test_313_zero_padding_forward_with_shift(self):
+        src_data = (1, 2)
+        padded = numpy.zeros(4, dtype=numpy.complex64)
+        padded[:len(src_data)] = src_data
+        expected = numpy.fft.fftshift(numpy.fft.fft(padded))
+        for input_type in ('complex', 'float'):
+            result = self._run_padded_fft(
+                src_data, True, [], True, input_type)
+            self.assertComplexTuplesAlmostEqual(expected, result, 6)
+
+    def test_314_zero_padding_reverse_shift_across_half(self):
+        src_data = (1, 2, 3)
+        padded = numpy.zeros(4, dtype=numpy.complex64)
+        padded[:len(src_data)] = src_data
+        expected = numpy.fft.ifft(numpy.fft.ifftshift(padded)) * len(padded)
+        result = self._run_padded_fft(
+            src_data, False, [], True, 'complex', input_size=3)
+        self.assertComplexTuplesAlmostEqual(expected, result, 6)
 
 
 if __name__ == '__main__':

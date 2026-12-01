@@ -14,6 +14,10 @@ parameters:
     label: FFT Size
     dtype: int
     default: '1024'
+-   id: input_size
+    label: Input Size
+    dtype: int
+    default: '0'
 -   id: forward
     label: Forward/Reverse
     dtype: enum
@@ -36,12 +40,18 @@ parameters:
 inputs:
 -   domain: stream
     dtype: ${ type }
-    vlen: ${ fft_size }
+    vlen: ${ fft_size if input_size == 0 else input_size }
 
 outputs:
 -   domain: stream
     dtype: complex
     vlen: ${ fft_size }
+
+asserts:
+- ${ fft_size > 0 }
+- ${ input_size >= 0 }
+- ${ input_size <= fft_size }
+- ${ len(window) == 0 or len(window) == (fft_size if input_size == 0 else input_size) }
 
 templates:
     imports: |-
@@ -49,9 +59,9 @@ templates:
         from gnuradio.fft import window
     make: |-
         % if type == "complex":
-        fft.fft_vcc(${fft_size}, ${forward}, ${window}, ${shift}, ${nthreads})
+        fft.fft_vcc(${fft_size}, ${forward}, ${window}, ${shift}, ${nthreads}, ${input_size})
         % else:
-        fft.fft_vfc(${fft_size}, ${forward}, ${window}, ${shift}, ${nthreads})
+        fft.fft_vfc(${fft_size}, ${forward}, ${window}, ${shift}, ${nthreads}, ${input_size})
         % endif
     callbacks:
     - set_nthreads(${nthreads})
@@ -67,9 +77,9 @@ cpp_templates:
         % endif
     make: |-
         % if type == "complex":
-        this->${id} = fft::fft_v<gr_complex, ${forward}>::make(${fft_size}, ${window}, ${shift}, ${nthreads});
+        this->${id} = fft::fft_v<gr_complex, ${forward}>::make(${fft_size}, ${window}, ${shift}, ${nthreads}, ${input_size});
         % else:
-        this->${id} = fft::fft_v<float, ${forward}>::make(${fft_size}, ${window}, ${shift}, ${nthreads});
+        this->${id} = fft::fft_v<float, ${forward}>::make(${fft_size}, ${window}, ${shift}, ${nthreads}, ${input_size});
         % endif
     link: ['gnuradio::gnuradio-fft']
     callbacks:
