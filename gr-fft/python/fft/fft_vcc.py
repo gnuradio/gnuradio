@@ -15,8 +15,11 @@ class fft_vcc():
                 forward,
                 window,
                 shift=False,
-                nthreads=1):
+                nthreads=1,
+                input_size=0):
         if forward:
-            return fft.fft_vcc_fwd(fft_size, window, shift, nthreads)
+            return fft.fft_vcc_fwd(
+                fft_size, window, shift, nthreads, input_size)
         else:
-            return fft.fft_vcc_rev(fft_size, window, shift, nthreads)
+            return fft.fft_vcc_rev(
+                fft_size, window, shift, nthreads, input_size)

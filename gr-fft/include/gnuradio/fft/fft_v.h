@@ -42,6 +42,10 @@ namespace fft {
  * followed by an IFFT (or the other way around) will be scaled i.e.
  * \f$FFT\{ \, IFFT\{x\} \,\} =  N \cdot x \neq x\f$.
  *
+ * If input_size is smaller than fft_size, the block appends zeros to each input
+ * vector before applying the transform. A non-empty window must contain input_size
+ * taps.
+ *
  * \see http://www.fftw.org/faq/section3.html#whyscaled
  */
 template <class T, bool forward>
@@ -59,6 +63,19 @@ public:
                      const std::vector<float>& window,
                      bool shift = false,
                      int nthreads = 1);
+
+    /*! \brief Create an FFT block with a shorter input vector.
+     * \param[in] fft_size N.
+     * \param[in] window Window function to be used.
+     * \param[in] shift True moves DC carrier to the middle.
+     * \param[in] nthreads Number of underlying threads.
+     * \param[in] input_size Number of input samples. Zero uses fft_size.
+     */
+    static sptr make(int fft_size,
+                     const std::vector<float>& window,
+                     bool shift,
+                     int nthreads,
+                     int input_size);
 
     virtual void set_nthreads(int n) = 0;
 
