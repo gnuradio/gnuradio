@@ -1,4 +1,4 @@
-from PyQt6.QtGui import QPen, QPainter, QBrush, QFont, QFontMetrics
+from PyQt6.QtGui import QColor, QPen, QPainter, QBrush, QFont, QFontMetrics
 from PyQt6.QtCore import Qt, QPointF, QRectF, QVariant
 from PyQt6.QtWidgets import QGraphicsItem
 
@@ -10,6 +10,15 @@ from ....core.ports import Port as CorePort
 import logging
 import traceback
 log = logging.getLogger(f"grc.application.{__name__}")
+
+
+def darken_color(color, amount=0.3):
+    """Return color with each RGB channel reduced by amount (min 0)."""
+    return QColor.fromRgbF(
+        max(color.redF() - amount, 0),
+        max(color.greenF() - amount, 0),
+        max(color.blueF() - amount, 0),
+        color.alphaF())
 
 
 class Port(CorePort):
@@ -140,7 +149,10 @@ class GUIPort(QGraphicsItem):
         else:
             color = colors.PORT_TYPE_TO_COLOR.get(self.core.dtype) or colors.PORT_TYPE_TO_COLOR.get('')
         self._bg_color = color
-        self._border_color = color
+        # Derive the border from the fill by darkening it, like GTK GRC does,
+        # so light colors (e.g. the white wildcard and bus ports) keep a
+        # visible outline on a light background.
+        self._border_color = darken_color(color)
 
     def paint(self, painter, option, widget):
         if self.core.hidden:
