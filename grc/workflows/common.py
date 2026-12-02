@@ -193,6 +193,9 @@ class PythonGeneratorBase(CoreGeneratorBase):
 
         callbacks_all = []
         for block in fg.iter_enabled_blocks():
+            if block.get_bypassed():
+                # bypassed blocks are not created
+                continue
             callbacks_all.extend(expr_utils.expr_replace(
                 cb, replace_dict) for cb in block.get_callbacks())
 
@@ -780,7 +783,8 @@ class CppGeneratorBase(CoreGeneratorBase):
 
         callbacks_all = []
         for block in fg.iter_enabled_blocks():
-            if not (block.is_virtual_sink() or block.is_virtual_source()):
+            # bypassed blocks are not created
+            if not (block.get_bypassed() or block.is_virtual_sink() or block.is_virtual_source()):
                 callbacks_all.extend(expr_utils.expr_replace(
                     cb, replace_dict) for cb in block.get_cpp_callbacks())
 
