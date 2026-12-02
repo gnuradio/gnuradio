@@ -61,11 +61,12 @@ class MakoTemplates(dict):
         except KeyError:
             return self.compile(text)
 
-    def render(self, item):
+    def render(self, item, namespace=None):
         text = self.get(item)
         if not text:
             return ''
-        namespace = self.instance.namespace_templates
+        if namespace is None:
+            namespace = self.instance.namespace_templates
         namespace = {**namespace, **utils}
 
         try:

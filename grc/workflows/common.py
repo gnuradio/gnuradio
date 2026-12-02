@@ -3,6 +3,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 """
 
+import ast
+import collections
 import operator
 import os
 import re
@@ -174,12 +176,126 @@ class PythonGeneratorBase(CoreGeneratorBase):
             blocks, operator.attrgetter('name'), _get_block_sort_text)
         blocks_make = []
         for block in blocks:
-            make = block.templates.render('make')
-            if make:
-                if not (block.is_variable or block.is_virtual_or_pad):
-                    make = 'self.' + block.name + ' = ' + make
-                blocks_make.append((block, make))
+            make, eligible_keys = self._block_python_codegen_info(block)
+            if not make:
+                continue
+            if not (block.is_variable or block.is_virtual_or_pad):
+                make = 'self.' + block.name + ' = ' + make
+                if eligible_keys:
+                    param_lines = [
+                        f'blk_params = self.all_params[{block.name!r}] = SimpleNamespace()'
+                    ]
+                    for key in eligible_keys:
+                        param_lines.append(
+                            f'blk_params.{key} = {block.params[key].to_code()}'
+                        )
+                    make = '\n'.join(param_lines) + '\n' + make
+            blocks_make.append((block, make))
         return blocks_make
+
+    _DEFERRED_SCOPE_NODES = (ast.Lambda, ast.FunctionDef, ast.GeneratorExp)
+
+    @classmethod
+    def _validate_namespace_render(cls, code_items, target_prefix, block_name, candidate_keys):
+        """Validate AST attributes; return None if unparseable, else (bad_keys, ast_keys)."""
+        ast_counts = collections.Counter()
+        deferred_keys = set()
+        texts = code_items if isinstance(code_items, list) else [code_items]
+        is_make = (target_prefix == 'blk_params')
+        empty_cb = f'self.{block_name}.'
+
+        def walk_attrs(node, deferred=False):
+            if isinstance(node, ast.Attribute):
+                val = node.value
+                if is_make and isinstance(val, ast.Name) and val.id == 'blk_params':
+                    ast_counts[node.attr] += 1
+                    if deferred:
+                        deferred_keys.add(node.attr)
+                elif (
+                    not is_make
+                    and isinstance(val, ast.Subscript)
+                    and isinstance(val.value, ast.Attribute)
+                    and val.value.attr == 'all_params'
+                    and isinstance(val.value.value, ast.Name)
+                    and val.value.value.id == 'self'
+                    and isinstance(val.slice, ast.Constant)
+                    and val.slice.value == block_name
+                ):
+                    ast_counts[node.attr] += 1
+            child_deferred = deferred or isinstance(node, cls._DEFERRED_SCOPE_NODES)
+            for child in ast.iter_child_nodes(node):
+                walk_attrs(child, child_deferred)
+
+        for text in texts:
+            stripped = text.strip() if text else ''
+            is_empty_cb = (not is_make) and (
+                stripped == empty_cb or target_prefix not in text
+            )
+            if not stripped or is_empty_cb:
+                continue
+            try:
+                tree = ast.parse(text)
+            except SyntaxError:
+                return None
+            walk_attrs(tree)
+
+        joined = '\n'.join(t for t in texts if t)
+        text_counts = collections.Counter(re.findall(
+            rf'{re.escape(target_prefix)}\.([A-Za-z_]\w*)', joined,
+        ))
+        bad_keys = deferred_keys & candidate_keys
+        for key in (set(ast_counts) | set(text_counts)) & candidate_keys:
+            if ast_counts[key] != text_counts[key]:
+                bad_keys.add(key)
+        return bad_keys, set(ast_counts) & candidate_keys
+
+    def _block_python_codegen_info(self, block):
+        """Return (make_str, eligible_param_keys) for Python block codegen."""
+        if block.is_variable or block.is_virtual_or_pad:
+            return block.templates.render('make'), []
+
+        candidate_keys = {
+            key for key, param in block.params.items()
+            if block.is_python_codegen_param(param)
+        }
+        exclude = set()
+        ns_cb_prefix = f'self.all_params[{block.name!r}]'
+        while True:
+            ns_make = block.python_codegen_namespace(
+                'blk_params', exclude=exclude)
+            make = block.templates.render('make', namespace=ns_make)
+            if not make:
+                return '', []
+
+            make_res = self._validate_namespace_render(
+                make, 'blk_params', block.name, candidate_keys - exclude)
+            if make_res is None:
+                return block.templates.render('make'), []
+            bad_make, make_accessed = make_res
+            if bad_make:
+                exclude.update(bad_make)
+                continue
+
+            ns_cb = block.python_codegen_namespace(
+                ns_cb_prefix, exclude=exclude)
+            # Render callbacks solely to derive accessed params from AST
+            # and validate AST/interpolations; callbacks are emitted in _callbacks().
+            cbs = block.get_callbacks(namespace=ns_cb)
+            cb_res = self._validate_namespace_render(
+                cbs, ns_cb_prefix, block.name, candidate_keys - exclude)
+            if cb_res is None:
+                return block.templates.render('make'), []
+            bad_cb, cb_accessed = cb_res
+            if bad_cb:
+                exclude.update(bad_cb)
+                continue
+
+            accessed = make_accessed | cb_accessed
+            eligible_keys = [
+                key for key in block.params
+                if key in accessed and key not in exclude and key in candidate_keys
+            ]
+            return make, eligible_keys
 
     def _callbacks(self):
         fg = self._flow_graph
@@ -191,21 +307,72 @@ class PythonGeneratorBase(CoreGeneratorBase):
 
         replace_dict = dict((var_id, 'self.' + var_id) for var_id in var_ids)
 
-        callbacks_all = []
-        for block in fg.iter_enabled_blocks():
-            callbacks_all.extend(expr_utils.expr_replace(
-                cb, replace_dict) for cb in block.get_callbacks())
-
-        # Map var id to callbacks
-        def uses_var_id(callback):
+        def uses_var_id(callback, var_id):
             used = expr_utils.get_variable_dependencies(callback, [var_id])
             # callback might contain var_id itself
             return used and (('self.' + var_id in callback) or ('this->' + var_id in callback))
 
+        var_block_set = set(parameters + variables)
+        var_callbacks_all = []
+        block_entries = []
+        for block in fg.iter_enabled_blocks():
+            if block in var_block_set:
+                var_callbacks_all.extend(
+                    expr_utils.expr_replace(cb, replace_dict)
+                    for cb in block.get_callbacks()
+                )
+                continue
+            _, eligible_keys = self._block_python_codegen_info(block)
+            if eligible_keys:
+                ns_prefix = f'self.all_params[{block.name!r}]'
+                exclude = set(block.params) - set(eligible_keys)
+                ns = block.python_codegen_namespace(ns_prefix, exclude=exclude)
+                rendered_cbs = [
+                    expr_utils.expr_replace(cb, replace_dict)
+                    for cb in block.get_callbacks(namespace=ns)
+                ]
+                cb_pattern = re.compile(rf'{re.escape(ns_prefix)}\.([A-Za-z_]\w*)')
+                cb_accessed = [
+                    set(cb_pattern.findall(cb)) for cb in rendered_cbs
+                ]
+                param_deps = {}
+                param_updates = {}
+                for key in eligible_keys:
+                    rewritten_rhs = expr_utils.expr_replace(
+                        block.params[key].to_code(), replace_dict)
+                    param_deps[key] = {
+                        v for v in var_ids if uses_var_id(rewritten_rhs, v)
+                    }
+                    param_updates[key] = f'{ns_prefix}.{key} = {rewritten_rhs}'
+            else:
+                rendered_cbs = [
+                    expr_utils.expr_replace(cb, replace_dict)
+                    for cb in block.get_callbacks()
+                ]
+                cb_accessed = [set() for _ in rendered_cbs]
+                param_deps = {}
+                param_updates = {}
+
+            block_entries.append((
+                eligible_keys, param_deps, param_updates,
+                list(zip(rendered_cbs, cb_accessed)),
+            ))
+
         callbacks = {}
         for var_id in var_ids:
-            callbacks[var_id] = [
-                callback for callback in callbacks_all if uses_var_id(callback)]
+            var_cbs = [cb for cb in var_callbacks_all if uses_var_id(cb, var_id)]
+            param_cbs = []
+            block_cbs = []
+            for eligible_keys, param_deps, param_updates, cb_items in block_entries:
+                updated_keys = set()
+                for key in eligible_keys:
+                    if var_id in param_deps[key]:
+                        param_cbs.append(param_updates[key])
+                        updated_keys.add(key)
+                for cb, cb_keys in cb_items:
+                    if (cb_keys & updated_keys) or uses_var_id(cb, var_id):
+                        block_cbs.append(cb)
+            callbacks[var_id] = var_cbs + param_cbs + block_cbs
 
         return callbacks
 
