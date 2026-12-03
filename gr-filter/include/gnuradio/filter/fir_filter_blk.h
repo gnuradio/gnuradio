@@ -41,6 +41,12 @@ namespace filter {
  * These versions of the filter can also act as down-samplers
  * (or decimators) by specifying an integer value for \p
  * decimation.
+ *
+ * The taps can also be replaced at runtime by an input tag with the key
+ * "taps": the new taps become active at the tagged input item. The tag value
+ * is a PMT vector or list of numbers of the block's tap type (float or
+ * complex); a single number is accepted as a one-tap filter. This is useful
+ * for adaptive filters without a separate set_taps() call from another thread.
  */
 template <class IN_T, class OUT_T, class TAP_T>
 class FILTER_API fir_filter_blk : virtual public sync_decimator
