@@ -7,7 +7,7 @@ import collections
 import os
 
 from ..common import HierBlockGeneratorMixin
-from ..common import get_hier_block_io
+from ..common import get_hier_block_io, get_hier_block_port_vlen
 from ..cpp_nogui import CppNoGuiTopBlockGenerator
 from ...core import Constants
 from ...core.io import yaml
@@ -72,11 +72,6 @@ class CppHierBlockGenerator(HierBlockGeneratorMixin, CppNoGuiTopBlockGenerator):
         block_id = self._flow_graph.get_option('id')
         parameters = self._flow_graph.get_parameters()
 
-        def var_or_value(name):
-            if name in (p.name for p in parameters):
-                return "${" + name + " }"
-            return name
-
         # Build the nested data
         data = collections.OrderedDict()
         data['id'] = block_id
@@ -110,7 +105,7 @@ class CppHierBlockGenerator(HierBlockGeneratorMixin, CppNoGuiTopBlockGenerator):
                     p['domain'] = port.domain
                 p['dtype'] = port.dtype
                 if port.domain != Constants.GR_MESSAGE_DOMAIN:
-                    p['vlen'] = var_or_value(port.vlen)
+                    p['vlen'] = get_hier_block_port_vlen(port, parameters)
                 if port.optional:
                     p['optional'] = True
                 data[direction].append(p)

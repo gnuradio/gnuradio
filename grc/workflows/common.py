@@ -55,6 +55,24 @@ def get_hier_block_io(flow_graph, direction, domain=None):
             yield port
 
 
+def get_hier_block_port_vlen(port, parameters):
+    """Get the vlen of a hier block pad port for the generated block YAML.
+
+    If the pad's vlen only uses parameters of the hier block, return it as a
+    template ("${ v }") so the vlen follows the parameter. Otherwise return
+    the evaluated value.
+    """
+    expr = port.parent.params['vlen'].get_value().strip()
+    param_names = {p.name for p in parameters}
+    try:
+        used = expr_utils.dependencies(expr)
+    except SyntaxError:
+        used = None
+    if used and used <= param_names:
+        return '${ ' + expr + ' }'
+    return port.vlen
+
+
 class GeneratorBase:
     """Base class for all generators."""
 
