@@ -1,0 +1,47 @@
+id: wavelet_wavelet_ff
+label: Wavelet Transform
+category: '[Core]/Wavelet'
+flags: [ python ]
+
+parameters:
+-   id: size
+    label: Size
+    dtype: int
+    default: '1024'
+-   id: order
+    label: Order
+    dtype: int
+    default: '20'
+-   id: forward
+    label: Forward
+    dtype: bool
+    default: 'True'
+
+inputs:
+-   domain: stream
+    dtype: float
+    vlen: ${ size }
+
+outputs:
+-   domain: stream
+    dtype: float
+    vlen: ${ size }
+
+asserts:
+- ${ size > 0 }
+- ${ (size & (size - 1)) == 0 }
+- ${ order >= 2 and order <= 20 and order % 2 == 0 }
+
+templates:
+    imports: from gnuradio import wavelet
+    make: wavelet.wavelet_ff(${size}, ${order}, ${forward})
+
+documentation: |-
+    Computes the (inverse) wavelet transform of vectors of size floats using
+    the GSL routines.
+
+    The only wavelet family available is Daubechies, so the order is the
+    wavelet length and must be even, between 2 and 20. The size has to be a
+    power of two. Forward/Reverse selects the direction of the transform.
+
+file_format: 1

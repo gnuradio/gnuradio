@@ -1,0 +1,39 @@
+id: wavelet_wvps_ff
+label: Wavelet Power Spectrum
+category: '[Core]/Wavelet'
+flags: [ python ]
+
+parameters:
+-   id: ilen
+    label: Input Length
+    dtype: int
+    default: '1024'
+
+inputs:
+-   domain: stream
+    dtype: float
+    vlen: ${ ilen }
+
+outputs:
+-   domain: stream
+    dtype: float
+    vlen: ${ (ilen - 1).bit_length() }
+
+asserts:
+- ${ ilen > 1 }
+- ${ (ilen & (ilen - 1)) == 0 }
+
+templates:
+    imports: from gnuradio import wavelet
+    make: wavelet.wvps_ff(${ilen})
+
+documentation: |-
+    Computes the wavelet power spectrum from a set of wavelet coefficients.
+
+    The input is expected to be the output of the Wavelet Transform block:
+    ilen coefficients (a power of two). The output contains
+    ceil(log2(ilen)) values, the sum of the squared coefficients of each
+    wavelet scale, normalised by the first coefficient. Each value is
+    therefore the fraction of the power in one scale.
+
+file_format: 1
