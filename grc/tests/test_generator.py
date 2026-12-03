@@ -22,6 +22,9 @@ def test_generator():
         path.join(path.dirname(__file__), 'resources', 'test_python_bokeh_gui_workflow.grc'),
         path.join(path.dirname(__file__), 'resources', 'test_python_nogui_workflow.grc'),
         path.join(path.dirname(__file__), 'resources', 'test_python_qt_gui_workflow.grc'),
+        # QSS theme paths with Windows separators must survive code generation
+        # https://github.com/gnuradio/gnuradio/issues/3140
+        path.join(path.dirname(__file__), 'resources', 'test_python_qt_gui_qss_theme.grc'),
         path.join(path.dirname(__file__), 'resources', 'test_cpp_nogui_workflow.grc'),
         path.join(path.dirname(__file__), 'resources', 'test_cpp_qt_gui_workflow.grc'),
     ]
@@ -74,3 +77,7 @@ def test_generator():
         generator = platform.Generator(
             flow_graph, path.join(path.dirname(__file__), 'resources'))
         generator.write()
+
+        if flow_graph.get_option('output_language') == 'python':
+            with open(generator.file_path, encoding='utf-8') as generated:
+                compile(generated.read(), generator.file_path, 'exec')

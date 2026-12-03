@@ -292,7 +292,7 @@ def main(top_block_cls=${class_name}, options=None):
     % endif
     ${'snippets_main_after_start(tb)' if snippets['main_after_start'] else ''}
     % if flow_graph.get_option('qt_qss_theme'):
-    tb.setStyleSheetFromFile("${ flow_graph.get_option('qt_qss_theme') }")
+    tb.setStyleSheetFromFile(${repr(flow_graph.get_option('qt_qss_theme'))})
     % endif
     tb.show()
 
