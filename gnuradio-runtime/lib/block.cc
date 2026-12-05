@@ -375,10 +375,12 @@ void block::set_max_output_buffer(long max_output_buffer)
 
 void block::set_max_output_buffer(int port, long max_output_buffer)
 {
+    // Grow up to the requested port so that the value lands on that port, even
+    // when the ports in between were never set (a block with a variable number
+    // of outputs, for example).
     if ((size_t)port >= d_max_output_buffer.size())
-        d_max_output_buffer.push_back(max_output_buffer);
-    else
-        d_max_output_buffer[port] = max_output_buffer;
+        d_max_output_buffer.resize(port + 1, -1);
+    d_max_output_buffer[port] = max_output_buffer;
 }
 
 long block::min_output_buffer(size_t i)
@@ -399,10 +401,10 @@ void block::set_min_output_buffer(long min_output_buffer)
 
 void block::set_min_output_buffer(int port, long min_output_buffer)
 {
+    // See set_max_output_buffer(int, long).
     if ((size_t)port >= d_min_output_buffer.size())
-        d_min_output_buffer.push_back(min_output_buffer);
-    else
-        d_min_output_buffer[port] = min_output_buffer;
+        d_min_output_buffer.resize(port + 1, -1);
+    d_min_output_buffer[port] = min_output_buffer;
 }
 
 void block::set_blkd_input_timer_value(unsigned int value)

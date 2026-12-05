@@ -125,10 +125,20 @@ class ${class_name}(gr.top_block):
         self.${blk.name}.set_processor_affinity(${blk.params['affinity'].to_code()})
         % endif
         % if len(blk.sources) > 0 and 'minoutbuf' in blk.params and int(blk.params['minoutbuf'].get_evaluated()) > 0:
-        self.${blk.name}.set_min_output_buffer(${blk.params['minoutbuf'].to_code()})
+        ## A block with an unlimited number of outputs has no ports to apply a
+        ## portless request to, so set every stream output port by number.
+        % for port in blk.sources:
+        % if port.key.isdigit():
+        self.${blk.name}.set_min_output_buffer(${port.key}, ${blk.params['minoutbuf'].to_code()})
+        % endif
+        % endfor
         % endif
         % if len(blk.sources) > 0 and 'maxoutbuf' in blk.params and int(blk.params['maxoutbuf'].get_evaluated()) > 0:
-        self.${blk.name}.set_max_output_buffer(${blk.params['maxoutbuf'].to_code()})
+        % for port in blk.sources:
+        % if port.key.isdigit():
+        self.${blk.name}.set_max_output_buffer(${port.key}, ${blk.params['maxoutbuf'].to_code()})
+        % endif
+        % endfor
         % endif
         % endfor
 
