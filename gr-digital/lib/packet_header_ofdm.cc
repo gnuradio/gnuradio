@@ -63,6 +63,7 @@ packet_header_ofdm::packet_header_ofdm(
           bits_per_header_sym),
       d_frame_len_tag_key(pmt::string_to_symbol(frame_len_tag_key)),
       d_occupied_carriers(occupied_carriers),
+      d_n_syms(n_syms),
       d_bits_per_payload_sym(bits_per_payload_sym),
       d_scramble_mask(d_header_len, 0)
 {
@@ -121,7 +122,7 @@ bool packet_header_ofdm::header_parser(const unsigned char* in, std::vector<tag_
     // allocated carriers per OFDM symbol.
     // frame_len == # of payload OFDM symbols in this frame
     int frame_len = 0;
-    size_t k = 0; // position in the carrier allocation map
+    size_t k = d_n_syms % d_occupied_carriers.size(); // position in the carrier allocation map
     int symbols_accounted_for = 0;
     while (symbols_accounted_for < packet_len) {
         frame_len++;
