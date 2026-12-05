@@ -456,6 +456,12 @@ public:
      * the system page size, which may be larger than the value asked
      * for here.
      *
+     * For a block with an unlimited number of outputs
+     * (io_signature::max_streams() == -1) this has no effect, because the
+     * number of ports is not known here. Use
+     * set_max_output_buffer(int port, long max_output_buffer) for each port
+     * instead.
+     *
      * \param max_output_buffer the requested maximum output size in items.
      */
     void set_max_output_buffer(long max_output_buffer);
@@ -498,6 +504,12 @@ public:
      * a requested minimum. The buffers will always be a multiple of
      * the system page size, which may be larger than the value asked
      * for here.
+     *
+     * For a block with an unlimited number of outputs
+     * (io_signature::max_streams() == -1) this has no effect, because the
+     * number of ports is not known here. Use
+     * set_min_output_buffer(int port, long min_output_buffer) for each port
+     * instead.
      *
      * \param min_output_buffer the requested minimum output size in items.
      */
