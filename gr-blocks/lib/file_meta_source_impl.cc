@@ -347,6 +347,19 @@ int file_meta_source_impl::work(int noutput_items,
                       << " fseek failed" << std::endl;
                     throw std::runtime_error(s.str());
                 }
+                if (d_state == STATE_DETACHED) {
+                    if (fseek(d_hdr_fp, 0, SEEK_SET) == -1) {
+                        std::stringstream s;
+                        s << "[" << __FILE__ << "]"
+                          << " fseek failed" << std::endl;
+                        throw std::runtime_error(s.str());
+                    }
+                }
+                // Retry reading the header now that we are back at the start.
+                if (!read_header(hdr, extras))
+                    return -1;
+                parse_header(hdr, nitems_written(0), d_tags);
+                parse_extras(extras, nitems_written(0), d_tags);
             }
         }
     }
