@@ -56,8 +56,8 @@ blocks:
     amp: '1'
     comment: ''
     freq: '1000'
-    maxoutbuf: '0'
-    minoutbuf: '0'
+    maxoutbuf: '32768'
+    minoutbuf: '4096'
     offset: '0'
     phase: '0'
     samp_rate: samp_rate

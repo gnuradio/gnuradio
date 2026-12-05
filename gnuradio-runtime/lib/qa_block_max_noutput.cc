@@ -327,3 +327,19 @@ BOOST_AUTO_TEST_CASE(t9_multi_output_one_capped_port)
     BOOST_CHECK_EQUAL(src->max_noutput_items(), 100);
     BOOST_CHECK(src->is_set_max_noutput_items());
 }
+
+// A request for one port must land on that port, even when the ports before it
+// were never set. A block with a variable number of outputs is configured one
+// port at a time, and only the ports that are connected get a request.
+BOOST_AUTO_TEST_CASE(t10_per_port_request_lands_on_its_port)
+{
+    auto src = done_source::make(gr::buffer_double_mapped::type);
+
+    src->set_max_output_buffer(3, 100);
+    BOOST_CHECK_EQUAL(src->max_output_buffer(3), 100L);
+    BOOST_CHECK_EQUAL(src->max_output_buffer(1), -1L);
+
+    src->set_min_output_buffer(2, 200);
+    BOOST_CHECK_EQUAL(src->min_output_buffer(2), 200L);
+    BOOST_CHECK_EQUAL(src->min_output_buffer(0), -1L);
+}

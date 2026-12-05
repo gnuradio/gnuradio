@@ -91,6 +91,7 @@ protected:
     pmt::pmt_t d_frame_len_tag_key; //!< Tag key of the additional frame length tag
     const std::vector<std::vector<int>>
         d_occupied_carriers; //!< Which carriers/symbols carry data
+    int d_n_syms; //!< Number of OFDM symbols used by the header
     int d_bits_per_payload_sym;
     std::vector<unsigned char>
         d_scramble_mask; //!< Bits are xor'd with this before tx'ing

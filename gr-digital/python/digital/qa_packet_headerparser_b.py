@@ -126,10 +126,10 @@ class qa_packet_headerparser_b (gr_unittest.TestCase):
         msg2 = pmt.to_python(sink.get_message(1))
         # Multiply with 4 because unpacked bytes have only two bits
         self.assertEqual(msg1, {'packet_len': 193 * 4,
-                                'frame_len': 52, 'packet_num': 0})
+                                'frame_len': 54, 'packet_num': 0})
         self.assertEqual(
             msg2, {
-                'packet_len': 8 * 4, 'frame_len': 1, 'packet_num': 1})
+                'packet_len': 8 * 4, 'frame_len': 3, 'packet_num': 1})
 
     def test_004_ofdm_scramble(self):
         """
