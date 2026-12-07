@@ -1,0 +1,55 @@
+options:
+  parameters:
+    alias: ''
+    author: ''
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: ''
+    copyright: ''
+    description: ''
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: no_gui
+    generator_class_name: CppTopBlockGenerator
+    generator_module: gnuradio.grc.workflows.cpp_nogui
+    hier_block_src_path: '.:'
+    id: cpp_hier_in_top
+    max_nouts: '0'
+    output_language: cpp
+    placement: (0, 0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: cpp_hier_in_top
+    window_size: (1000, 1000)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: test_cpp_hb_nogui_workflow_0
+  id: test_cpp_hb_nogui_workflow
+  parameters:
+    alias: ''
+    comment: ''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [200, 100]
+    rotation: 0
+    state: enabled
+
+connections: []
+
+metadata:
+  file_format: 1

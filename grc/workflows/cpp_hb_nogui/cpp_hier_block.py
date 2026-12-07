@@ -144,18 +144,20 @@ class CppHierBlockGenerator(HierBlockGeneratorMixin, CppNoGuiTopBlockGenerator):
         t_cpp['includes'].append(
             '#include "{id}/{id}.hpp"'.format(id=self._flow_graph.get_option('id')))
 
-        # Make data
+        # The generated hier block class exposes a static make() returning its
+        # own sptr typedef, and its constructor is not meant to be used directly
+        # in a flow graph, so both the declaration and the instantiation must
+        # refer to that class.
         if parameters:
-            t_cpp['make'] = '{cls}(\n    {kwargs},\n)'.format(
+            t_cpp['make'] = 'this->${{id}} = {cls}::make(\n    {kwargs},\n);'.format(
                 cls=block_id,
                 kwargs=',\n    '.join(
-                    '{key}=${{ {key} }}'.format(key=param.name) for param in parameters
+                    '${{ {key} }}'.format(key=param.name) for param in parameters
                 ),
             )
         else:
-            t_cpp['make'] = 'this->${{id}} = {cls}_sptr(make_{cls}());'.format(
-                cls=block_id)
-            t_cpp['declarations'] = '{cls}_sptr ${{id}};'.format(cls=block_id)
+            t_cpp['make'] = 'this->${{id}} = {cls}::make();'.format(cls=block_id)
+        t_cpp['declarations'] = '{cls}::sptr ${{id}};'.format(cls=block_id)
 
         # Callback data
         t_cpp['callbacks'] = [
