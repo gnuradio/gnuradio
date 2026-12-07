@@ -26,15 +26,53 @@ define_property(
 # or finds the interpreter via the built-in cmake module.
 ########################################################################
 
-if(PYTHON_EXECUTABLE)
+if(Python3_EXECUTABLE)
+    message(STATUS "User set python executable ${Python3_EXECUTABLE}")
+elseif(PYTHON_EXECUTABLE)
     message(STATUS "User set python executable ${PYTHON_EXECUTABLE}")
-    gr_find_package(PythonInterp ${GR_PYTHON_MIN_VERSION} REQUIRED)
-else(PYTHON_EXECUTABLE)
+    set(Python3_EXECUTABLE "${PYTHON_EXECUTABLE}")
+else()
     message(STATUS "PYTHON_EXECUTABLE not set - using default python3")
-    gr_find_package(PythonInterp ${GR_PYTHON_MIN_VERSION} REQUIRED)
-endif(PYTHON_EXECUTABLE)
+endif()
 
-gr_find_package(PythonLibs ${PYTHON_VERSION_MAJOR}.${PYTHON_VERSION_MINOR} EXACT)
+if(Python_NumPy_INCLUDE_DIR AND NOT Python3_NumPy_INCLUDE_DIR)
+    set(Python3_NumPy_INCLUDE_DIR "${Python_NumPy_INCLUDE_DIR}")
+endif()
+
+if(POLICY CMP0148)
+    cmake_policy(SET CMP0148 NEW)
+endif()
+
+gr_find_package(
+    Python3 ${GR_PYTHON_MIN_VERSION}
+    REQUIRED
+    COMPONENTS Interpreter
+    OPTIONAL_COMPONENTS Development NumPy)
+
+# Preserve the legacy variables used by the tree and by projects that include
+# GrPython from an installed GNU Radio package.
+set(PythonInterp_FOUND ${Python3_Interpreter_FOUND})
+set(PYTHONINTERP_FOUND ${Python3_Interpreter_FOUND})
+set(PYTHON_EXECUTABLE ${Python3_EXECUTABLE})
+set(PYTHON_VERSION_STRING ${Python3_VERSION})
+set(PYTHON_VERSION_MAJOR ${Python3_VERSION_MAJOR})
+set(PYTHON_VERSION_MINOR ${Python3_VERSION_MINOR})
+set(PYTHON_VERSION_PATCH ${Python3_VERSION_PATCH})
+
+set(PythonLibs_FOUND ${Python3_Development_FOUND})
+set(PYTHONLIBS_FOUND ${Python3_Development_FOUND})
+set(PYTHONLIBS_VERSION_STRING ${Python3_VERSION})
+set(PYTHON_INCLUDE_DIRS ${Python3_INCLUDE_DIRS})
+set(PYTHON_INCLUDE_PATH ${Python3_INCLUDE_DIRS})
+set(PYTHON_LIBRARIES ${Python3_LIBRARIES})
+if(Python3_INCLUDE_DIRS)
+    list(GET Python3_INCLUDE_DIRS 0 PYTHON_INCLUDE_DIR)
+endif()
+foreach(type LIBRARY LIBRARY_DEBUG LIBRARY_RELEASE)
+    if(DEFINED Python3_${type})
+        set(PYTHON_${type} ${Python3_${type}})
+    endif()
+endforeach()
 
 if(CMAKE_CROSSCOMPILING)
     set(QA_PYTHON_EXECUTABLE "/usr/bin/python3")
@@ -51,79 +89,42 @@ endif(CMAKE_CROSSCOMPILING)
 #make the path to the executable appear in the cmake gui
 set(PYTHON_EXECUTABLE
     ${PYTHON_EXECUTABLE}
-    CACHE FILEPATH "python interpreter")
+    CACHE FILEPATH "python interpreter" FORCE)
 set(QA_PYTHON_EXECUTABLE
     ${QA_PYTHON_EXECUTABLE}
     CACHE FILEPATH "python interpreter for QA tests")
 
-add_library(Python::Python INTERFACE IMPORTED)
-# Need to handle special cases where both debug and release
-# libraries are available (in form of debug;A;optimized;B) in PYTHON_LIBRARIES
-if(PYTHON_LIBRARY_DEBUG AND PYTHON_LIBRARY_RELEASE)
-    set_target_properties(
-        Python::Python
-        PROPERTIES
-            INTERFACE_INCLUDE_DIRECTORIES "${PYTHON_INCLUDE_DIRS}"
-            INTERFACE_LINK_LIBRARIES
-            "$<$<NOT:$<CONFIG:Debug>>:${PYTHON_LIBRARY_RELEASE}>;$<$<CONFIG:Debug>:${PYTHON_LIBRARY_DEBUG}>"
-    )
-else()
-    set_target_properties(
-        Python::Python PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${PYTHON_INCLUDE_DIRS}"
-                                  INTERFACE_LINK_LIBRARIES "${PYTHON_LIBRARIES}")
+if(TARGET Python3::Python)
+    add_library(Python::Python INTERFACE IMPORTED)
+    target_link_libraries(Python::Python INTERFACE Python3::Python)
 endif()
 
 # separate target when linking to make an extension module, which should not
 # link explicitly to the python library on Unix-like platforms
-add_library(Python::Module INTERFACE IMPORTED)
-if(WIN32)
-    # identical to Python::Python, cannot be an alias because Python::Python is imported
-    # Need to handle special cases where both debug and release
-    # libraries are available (in form of debug;A;optimized;B) in PYTHON_LIBRARIES
-    if(PYTHON_LIBRARY_DEBUG AND PYTHON_LIBRARY_RELEASE)
-        set_target_properties(
-            Python::Module
-            PROPERTIES
-                INTERFACE_INCLUDE_DIRECTORIES "${PYTHON_INCLUDE_DIRS}"
-                INTERFACE_LINK_LIBRARIES
-                "$<$<NOT:$<CONFIG:Debug>>:${PYTHON_LIBRARY_RELEASE}>;$<$<CONFIG:Debug>:${PYTHON_LIBRARY_DEBUG}>"
-        )
-    else()
-        set_target_properties(
-            Python::Module
-            PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${PYTHON_INCLUDE_DIRS}"
-                       INTERFACE_LINK_LIBRARIES "${PYTHON_LIBRARIES}")
-    endif()
-else()
-    set_target_properties(Python::Module PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
-                                                    "${PYTHON_INCLUDE_DIRS}")
-    if(APPLE)
-        set_target_properties(
-            Python::Module PROPERTIES INTERFACE_LINK_OPTIONS
-                                      "LINKER:-undefined,dynamic_lookup")
-    endif(APPLE)
-endif(WIN32)
+if(TARGET Python3::Module)
+    add_library(Python::Module INTERFACE IMPORTED)
+    target_link_libraries(Python::Module INTERFACE Python3::Module)
+endif()
 
-# Find NumPy but duplicate behavior/variable names of FindPython in CMake 3.14+
-# (to facilitate a future transition)
-execute_process(
-    COMMAND
-        "${PYTHON_EXECUTABLE}" -c
-        "try:\n import numpy\n import os\n inc_path = numpy.get_include()\n if os.path.exists(os.path.join(inc_path, 'numpy', 'arrayobject.h')):\n  print(inc_path, end='')\nexcept:\n pass"
-    OUTPUT_VARIABLE NUMPY_INCLUDE_DIR)
-# advanced cache variable that the user should set to override the numpy include dir
-set(Python_NumPy_INCLUDE_DIR
-    ${NUMPY_INCLUDE_DIR}
-    CACHE FILEPATH "NumPy include directory")
+if(Python3_NumPy_FOUND)
+    list(GET Python3_NumPy_INCLUDE_DIRS 0 NUMPY_INCLUDE_DIR)
+    set(Python_NumPy_INCLUDE_DIR
+        ${NUMPY_INCLUDE_DIR}
+        CACHE FILEPATH "NumPy include directory" FORCE)
+else()
+    set(NUMPY_INCLUDE_DIR "")
+    set(Python_NumPy_INCLUDE_DIR
+        ${NUMPY_INCLUDE_DIR}
+        CACHE FILEPATH "NumPy include directory")
+endif()
 mark_as_advanced(Python_NumPy_INCLUDE_DIR)
-# output used by modern FindPython, duplicate the behavior
 set(Python_NumPy_INCLUDE_DIRS ${Python_NumPy_INCLUDE_DIR})
 
 # target for building with NumPy
-add_library(Python::NumPy INTERFACE IMPORTED)
-set_target_properties(Python::NumPy PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
-                                               "${Python_NumPy_INCLUDE_DIRS}")
-target_link_libraries(Python::NumPy INTERFACE Python::Module)
+if(TARGET Python3::NumPy AND TARGET Python::Module)
+    add_library(Python::NumPy INTERFACE IMPORTED)
+    target_link_libraries(Python::NumPy INTERFACE Python3::NumPy Python::Module)
+endif()
 
 ########################################################################
 # Check for the existence of a python module:
