@@ -18,8 +18,10 @@ template <class IN_T, class OUT_T>
 typename encoder<IN_T, OUT_T>::sptr
 encoder<IN_T, OUT_T>::make(const fsm& FSM, int ST, int K)
 {
-    return gnuradio::make_block_sptr<encoder_impl<IN_T, OUT_T>>(
-        FSM, ST, K, K >= 0 ? false : true);
+    // A positive blocklength selects blockwise operation, in which the encoder
+    // state is reset to ST at the start of every block of K symbols. K == 0
+    // keeps the state across the whole stream.
+    return gnuradio::make_block_sptr<encoder_impl<IN_T, OUT_T>>(FSM, ST, K, K > 0);
 }
 
 template <class IN_T, class OUT_T>
