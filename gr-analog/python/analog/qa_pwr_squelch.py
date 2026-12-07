@@ -111,6 +111,41 @@ class test_pwr_squelch(gr_unittest.TestCase):
         result_data = dst.data()
         self.assertFloatTuplesAlmostEqual(expected_result, result_data, 4)
 
+    def test_pwr_squelch_005(self):
+        # ramp=0 must not leave the envelope stuck at 0 after a mute/unmute
+        # cycle: the second burst must pass through (gate=True).
+        alpha = 1.0
+        thr = -5.0
+        ramp = 0
+        gate = True
+
+        src_data = [1.0 + 0j] * 40 + [0.0 + 0j] * 40 + [1.0 + 0j] * 40
+        src = blocks.vector_source_c(src_data)
+        op = analog.pwr_squelch_cc(thr, alpha, ramp, gate)
+        dst = blocks.vector_sink_c()
+
+        self.tb.connect(src, op)
+        self.tb.connect(op, dst)
+        self.tb.run()
+
+        result_data = dst.data()
+        # Gated: only the two strong bursts make it through
+        expected_result = [1.0 + 0j] * 40 + [1.0 + 0j] * 40
+        self.assertEqual(len(expected_result), len(result_data))
+        self.assertComplexTuplesAlmostEqual(expected_result, result_data, 4)
+
+    def test_pwr_squelch_006(self):
+        # set_ramp must clamp negative values to 0
+        op = analog.pwr_squelch_cc(10.0, 0.0001, 1, True)
+        op.set_ramp(-3)
+        self.assertEqual(0, op.ramp())
+
+    def test_pwr_squelch_007(self):
+        # set_ramp must clip d_ramped so a lowered ramp cannot leave it out of range
+        op = analog.pwr_squelch_cc(10.0, 0.0001, 5, True)
+        op.set_ramp(2)
+        self.assertEqual(2, op.ramp())
+
 
 if __name__ == '__main__':
     gr_unittest.run(test_pwr_squelch)

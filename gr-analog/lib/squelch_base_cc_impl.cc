@@ -9,6 +9,7 @@
  */
 
 #include "squelch_base_cc_impl.h"
+#include <algorithm>
 #include <gnuradio/io_signature.h>
 #include <gnuradio/math.h>
 
@@ -19,15 +20,18 @@ squelch_base_cc_impl::squelch_base_cc_impl(const char* name, int ramp, bool gate
     : block(name,
             io_signature::make(1, 1, sizeof(float)),
             io_signature::make(1, 1, sizeof(float))),
+      d_ramp(0),
+      d_ramped(0),
+      d_gate(false),
+      d_envelope(0.0),
+      d_state(ST_MUTED),
       d_sob_key(pmt::intern("squelch_sob")),
       d_eob_key(pmt::intern("squelch_eob")),
       d_tag_next_unmuted(true)
 {
     set_ramp(ramp);
     set_gate(gate);
-    d_state = ST_MUTED;
     d_envelope = d_ramp ? 0.0 : 1.0;
-    d_ramped = 0;
 }
 
 squelch_base_cc_impl::~squelch_base_cc_impl() {}
@@ -37,7 +41,11 @@ int squelch_base_cc_impl::ramp() const { return d_ramp; }
 void squelch_base_cc_impl::set_ramp(int ramp)
 {
     gr::thread::scoped_lock l(d_setlock);
+    if (ramp < 0)
+        ramp = 0;
     d_ramp = ramp;
+    if (d_ramped > d_ramp)
+        d_ramped = d_ramp;
 }
 
 bool squelch_base_cc_impl::gate() const { return d_gate; }
@@ -65,17 +73,24 @@ int squelch_base_cc_impl::general_work(int noutput_items,
 
     gr::thread::scoped_lock l(d_setlock);
 
-    for (int i = 0; i < noutput_items; i++) {
+    // Never read more input items than actually available (ninput_items[0]),
+    // even if noutput_items is larger.
+    const int n = std::min(noutput_items, ninput_items[0]);
+    for (int i = 0; i < n; i++) {
         update_state(in[i]);
 
         // Adjust envelope based on current state
         switch (d_state) {
         case ST_MUTED:
             if (!mute()) {
-                d_state = d_ramp ? ST_ATTACK
-                                 : ST_UNMUTED; // If not ramping, go straight to unmuted
-                if (d_state == ST_UNMUTED)
+                if (d_ramp > 0) {
+                    d_state = ST_ATTACK;
+                } else {
+                    d_state = ST_UNMUTED;
+                    d_envelope = 1.0;
+                    d_ramped = 0;
                     d_tag_next_unmuted = true;
+                }
             }
             break;
 
@@ -93,6 +108,13 @@ int squelch_base_cc_impl::general_work(int noutput_items,
             break;
 
         case ST_ATTACK:
+            if (d_ramp <= 0) {
+                d_state = ST_UNMUTED;
+                d_tag_next_unmuted = true;
+                d_envelope = 1.0;
+                d_ramped = 0;
+                break;
+            }
             d_envelope = 0.5 - std::cos(GR_M_PI * (++d_ramped) / d_ramp) /
                                    2.0; // FIXME: precalculate window for speed
             if (d_ramped >=
@@ -104,10 +126,21 @@ int squelch_base_cc_impl::general_work(int noutput_items,
             break;
 
         case ST_DECAY:
-            d_envelope = 0.5 - std::cos(GR_M_PI * (--d_ramped) / d_ramp) /
-                                   2.0; // FIXME: precalculate window for speed
-            if (d_ramped == 0.0) {
+            if (d_ramp <= 0) {
                 d_state = ST_MUTED;
+                d_ramped = 0;
+                d_envelope = 0.0;
+                add_item_tag(0, nitems_written(0) + j, d_eob_key, pmt::PMT_NIL);
+                break;
+            }
+            if (d_ramped > 0)
+                --d_ramped;
+            d_envelope = 0.5 - std::cos(GR_M_PI * d_ramped / d_ramp) /
+                                   2.0; // FIXME: precalculate window for speed
+            if (d_ramped <= 0) {
+                d_state = ST_MUTED;
+                d_ramped = 0;
+                d_envelope = 0.0;
                 add_item_tag(0, nitems_written(0) + j, d_eob_key, pmt::PMT_NIL);
             }
             break;
@@ -124,7 +157,7 @@ int squelch_base_cc_impl::general_work(int noutput_items,
         }
     }
 
-    consume_each(noutput_items); // Use all the inputs
+    consume_each(n); // Use all the inputs actually consumed
     return j;                    // But only report outputs copied
 }
 
