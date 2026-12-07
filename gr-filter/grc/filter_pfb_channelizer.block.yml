@@ -69,8 +69,8 @@ cpp_templates:
             taps,
             ${osr},
             ${atten});
-        this->${id}.set_channel_map(${ch_map});
-        this->${id}.declare_sample_delay(${samp_delay});
+        this->${id}->set_channel_map(ch_map);
+        this->${id}->declare_sample_delay(${samp_delay});
     link: ['gnuradio::gnuradio-filter']
     callbacks:
     - set_taps(taps)

@@ -49,7 +49,7 @@ cpp_templates:
             ${interp},
             taps,
             ${atten});
-        this->${id}.declare_sample_delay(${samp_delay});
+        this->${id}->declare_sample_delay(${samp_delay});
     link: ['gnuradio::gnuradio-filter']
     callbacks:
     - set_taps(taps)
