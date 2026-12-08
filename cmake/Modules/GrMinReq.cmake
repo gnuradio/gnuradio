@@ -15,6 +15,7 @@ set(GR_BOOST_MIN_VERSION "1.69") ## Version in CentOS 8 (EPEL)
 # ADJUST MAIN CMakeLists.txt OF PROJECT, gr-newmod AND THE GRC C++ TEMPLATE
 set(GR_CMAKE_MIN_VERSION "3.16.3") ## Version in Ubuntu 20.04LTS 
 set(GR_MAKO_MIN_VERSION "1.1.0") ## Version in Ubuntu 20.04LTS
+set(GR_CLICK_MIN_VERSION "8.1.0") ## Version required by gr_modtool
 set(GR_PYTHON_MIN_VERSION "3.7.2") ## 3.7 is already EOL, but was 3.6.5
 set(GR_PYGCCXML_MIN_VERSION "2.0.0") ## Version to support c++17 (in pip)
 set(GR_NUMPY_MIN_VERSION "1.17.4") ## Version in Ubuntu 20.04LTS

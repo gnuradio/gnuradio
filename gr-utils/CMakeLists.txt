@@ -17,8 +17,9 @@ gr_python_check_module(
     VAR MAKO_FOUND)
 
 gr_python_check_module(
-    DESC "click"
+    DESC "click >= ${GR_CLICK_MIN_VERSION}"
     MODULE click
+    CHECK "LooseVersion(click.__version__) >= LooseVersion('${GR_CLICK_MIN_VERSION}')"
     VAR CLICK_FOUND
 )
 
