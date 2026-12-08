@@ -371,6 +371,10 @@ int pfb_clock_sync_fff_impl::general_work(int noutput_items,
         float diff = d_diff_filters[d_filtnum].filter(&in[count]);
         d_error = out[i] * diff;
 
+        // The error scales with the input power. Bound it, as the loop would
+        // otherwise throw d_k (and with it count) far outside the input buffer.
+        d_error = gr::branchless_clip(d_error, 1.0);
+
         // Run the control loop to update the current phase (k) and
         // tracking rate estimates based on the error value
         // Interpolating here to update rates for ever sps.

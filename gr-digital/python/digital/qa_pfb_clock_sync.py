@@ -201,6 +201,57 @@ class test_pfb_clock_sync(gr_unittest.TestCase):
         self.tb.stop()
         self.tb.wait()
 
+    def large_input(self, make_sync, make_resampler, make_source, make_sink):
+        # An input far above unit amplitude used to drive the loop error
+        # large enough to read outside of the input buffer.
+        amplitude = 1000
+        excess_bw = 0.35
+
+        sps = 4
+        loop_bw = cmath.pi / 100.0
+        nfilts = 32
+        init_phase = nfilts / 2
+        max_rate_deviation = 0.5
+        osps = 1
+
+        ntaps = 11 * int(sps * nfilts)
+        taps = filter.firdes.root_raised_cosine(nfilts, nfilts * sps,
+                                                1.0, excess_bw, ntaps)
+        rrc_taps = filter.firdes.root_raised_cosine(nfilts, nfilts,
+                                                    1.0, excess_bw, ntaps)
+
+        nsyms = 10000
+        data = nsyms // 2 * [amplitude, -amplitude]
+
+        self.test = make_sync(sps, loop_bw, taps, nfilts, init_phase,
+                              max_rate_deviation, osps)
+        self.src = make_source(data)
+        self.rrc_filter = make_resampler(sps, rrc_taps)
+        self.snk = make_sink()
+
+        self.tb.connect(self.src, self.rrc_filter, self.test, self.snk)
+        self.tb.run()
+
+        dst_data = self.snk.data()
+        self.assertGreater(len(dst_data), nsyms * 0.9)
+        self.assertTrue(all(abs(d) < 10 * amplitude for d in dst_data))
+
+    def test04(self):
+        # Test that a large input amplitude is handled
+        self.large_input(
+            digital.pfb_clock_sync_ccf,
+            filter.pfb_arb_resampler_ccf,
+            lambda data: blocks.vector_source_c(data, False),
+            blocks.vector_sink_c)
+
+    def test04_f(self):
+        # Test that a large input amplitude is handled
+        self.large_input(
+            digital.pfb_clock_sync_fff,
+            filter.pfb_arb_resampler_fff,
+            lambda data: blocks.vector_source_f(data, False),
+            blocks.vector_sink_f)
+
 
 if __name__ == '__main__':
     gr_unittest.run(test_pfb_clock_sync)
