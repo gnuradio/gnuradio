@@ -260,11 +260,19 @@ if not install_dir:
     else:
         scheme = 'posix_prefix'
     install_dir = sysconfig.get_path('platlib', scheme=scheme, vars={'base': prefix, 'platbase': prefix})
-print(os.path.relpath(install_dir, prefix))"
+try:
+  print(os.path.relpath(install_dir, prefix))
+except ValueError:
+  # relpath() fails when install_dir and prefix live on different drives (Windows)
+  print(install_dir)"
         OUTPUT_STRIP_TRAILING_WHITESPACE
         OUTPUT_VARIABLE GR_PYTHON_DIR)
 endif()
-file(TO_CMAKE_PATH ${GR_PYTHON_DIR} GR_PYTHON_DIR)
+if(NOT GR_PYTHON_DIR)
+    message(FATAL_ERROR "Could not determine the Python package install directory. "
+            "Pass -DGR_PYTHON_DIR=<path> to set it explicitly.")
+endif()
+file(TO_CMAKE_PATH "${GR_PYTHON_DIR}" GR_PYTHON_DIR)
 
 ########################################################################
 # Create an always-built target with a unique name
