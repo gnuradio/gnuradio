@@ -36,6 +36,7 @@ from gnuradio.filter import firdes
 from gnuradio.fft import window
 import sys
 import signal
+import re
 from argparse import ArgumentParser
 from gnuradio.eng_arg import eng_float, intx
 from gnuradio import eng_notation
@@ -241,6 +242,11 @@ def argument_parser():
     %>description = ${repr(flow_graph.get_option('description'))}
     % endif
     parser = ArgumentParser(${arg_parser_args})
+    # argparse does not recognize negative numbers in engineering notation
+    # such as "-1m" (and, before Python 3.14, scientific notation such as
+    # "-1e-3") as values and mistakes them for options, see
+    # https://github.com/python/cpython/issues/105712
+    parser._negative_number_matcher = re.compile(r'^-\.?\d')
     % for param in parameters:
 <%
         switches = ['"--{}"'.format(param.name.replace('_', '-'))]
