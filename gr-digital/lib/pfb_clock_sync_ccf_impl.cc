@@ -415,6 +415,10 @@ int pfb_clock_sync_ccf_impl::general_work(int noutput_items,
         error_i = out[i].imag() * diff.imag();
         d_error = (error_i + error_r) / 2.0; // average error from I&Q channel
 
+        // The error scales with the input power. Bound it, as the loop would
+        // otherwise throw d_k (and with it count) far outside the input buffer.
+        d_error = gr::branchless_clip(d_error, 1.0);
+
         // Run the control loop to update the current phase (k) and
         // tracking rate estimates based on the error value
         // Interpolating here to update rates for ever sps.
