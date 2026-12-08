@@ -593,3 +593,55 @@ BOOST_AUTO_TEST_CASE(test_sugar)
     BOOST_CHECK_EQUAL(sizeof(buf), nbytes);
     BOOST_CHECK(memcmp(buf, data, nbytes) == 0);
 }
+
+// The std::vector overloads of init_*vector must never read past the end of
+// their input.
+template <typename T, typename Init, typename Elements>
+static void check_init_vector(Init init, Elements elements)
+{
+    const std::vector<T> data = { T(1), T(2), T(3) };
+
+    // k == size: everything is copied
+    pmt::pmt_t all = init(data.size(), data);
+    BOOST_CHECK_EQUAL(pmt::length(all), data.size());
+    BOOST_CHECK(elements(all) == data);
+
+    // k < size: the first k items are copied
+    pmt::pmt_t first = init(2, data);
+    BOOST_CHECK_EQUAL(pmt::length(first), size_t(2));
+    BOOST_CHECK(elements(first) == std::vector<T>(data.begin(), data.begin() + 2));
+
+    // k == 0
+    BOOST_CHECK_EQUAL(pmt::length(init(0, data)), size_t(0));
+    BOOST_CHECK_EQUAL(pmt::length(init(0, std::vector<T>())), size_t(0));
+
+    // k > size
+    BOOST_CHECK_THROW(init(data.size() + 1, data), pmt::out_of_range);
+    BOOST_CHECK_THROW(init(1000, data), pmt::out_of_range);
+    BOOST_CHECK_THROW(init(1, std::vector<T>()), pmt::out_of_range);
+}
+
+#define CHECK_INIT_VECTOR(tag, type)                   \
+    check_init_vector<type>(                           \
+        [](size_t k, const std::vector<type>& d) {     \
+            return pmt::init_##tag##vector(k, d);      \
+        },                                             \
+        [](const pmt::pmt_t& v) -> std::vector<type> { \
+            return pmt::tag##vector_elements(v);       \
+        })
+
+BOOST_AUTO_TEST_CASE(test_init_vector_bounds)
+{
+    CHECK_INIT_VECTOR(u8, uint8_t);
+    CHECK_INIT_VECTOR(s8, int8_t);
+    CHECK_INIT_VECTOR(u16, uint16_t);
+    CHECK_INIT_VECTOR(s16, int16_t);
+    CHECK_INIT_VECTOR(u32, uint32_t);
+    CHECK_INIT_VECTOR(s32, int32_t);
+    CHECK_INIT_VECTOR(u64, uint64_t);
+    CHECK_INIT_VECTOR(s64, int64_t);
+    CHECK_INIT_VECTOR(f32, float);
+    CHECK_INIT_VECTOR(f64, double);
+    CHECK_INIT_VECTOR(c32, std::complex<float>);
+    CHECK_INIT_VECTOR(c64, std::complex<double>);
+}

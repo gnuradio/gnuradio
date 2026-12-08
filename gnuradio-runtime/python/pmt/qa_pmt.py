@@ -919,6 +919,23 @@ class test_pmt(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             pmt.serialize_str(None)
+    UVEC_TYPES = ('u8', 's8', 'u16', 's16', 'u32', 's32', 'u64', 's64',
+                  'f32', 'f64', 'c32', 'c64')
+
+    def test24_init_vector_bounds(self):
+        # init_*vector(k, data) must not read past the end of data
+        data = [1, 2, 3]
+        for t in self.UVEC_TYPES:
+            init = getattr(pmt, 'init_%svector' % t)
+            elements = getattr(pmt, '%svector_elements' % t)
+            with self.subTest(type=t):
+                self.assertEqual(elements(init(3, data)), data)
+                self.assertEqual(elements(init(2, data)), data[:2])
+                self.assertEqual(pmt.length(init(0, data)), 0)
+                self.assertEqual(pmt.length(init(0, [])), 0)
+                self.assertRaises(RuntimeError, init, 4, data)
+                self.assertRaises(RuntimeError, init, 1000, data)
+                self.assertRaises(RuntimeError, init, 1, [])
 
 
 if __name__ == '__main__':
