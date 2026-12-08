@@ -89,6 +89,9 @@ pmt_t init_u8vector(size_t k, const uint8_t* data)
 
 pmt_t init_u8vector(size_t k, const std::vector<uint8_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_u8vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_u8vector(k, &data[0]));
     }
@@ -212,6 +215,9 @@ pmt_t init_s8vector(size_t k, const int8_t* data)
 
 pmt_t init_s8vector(size_t k, const std::vector<int8_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_s8vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_s8vector(k, &data[0]));
     }
@@ -341,6 +347,9 @@ pmt_t init_u16vector(size_t k, const uint16_t* data)
 
 pmt_t init_u16vector(size_t k, const std::vector<uint16_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_u16vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_u16vector(k, &data[0]));
     }
@@ -466,6 +475,9 @@ pmt_t init_s16vector(size_t k, const int16_t* data)
 
 pmt_t init_s16vector(size_t k, const std::vector<int16_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_s16vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_s16vector(k, &data[0]));
     }
@@ -594,6 +606,9 @@ pmt_t init_u32vector(size_t k, const uint32_t* data)
 
 pmt_t init_u32vector(size_t k, const std::vector<uint32_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_u32vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_u32vector(k, &data[0]));
     }
@@ -719,6 +734,9 @@ pmt_t init_s32vector(size_t k, const int32_t* data)
 
 pmt_t init_s32vector(size_t k, const std::vector<int32_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_s32vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_s32vector(k, &data[0]));
     }
@@ -847,6 +865,9 @@ pmt_t init_u64vector(size_t k, const uint64_t* data)
 
 pmt_t init_u64vector(size_t k, const std::vector<uint64_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_u64vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_u64vector(k, &data[0]));
     }
@@ -972,6 +993,9 @@ pmt_t init_s64vector(size_t k, const int64_t* data)
 
 pmt_t init_s64vector(size_t k, const std::vector<int64_t>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_s64vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_s64vector(k, &data[0]));
     }
@@ -1097,6 +1121,9 @@ pmt_t init_f32vector(size_t k, const float* data)
 
 pmt_t init_f32vector(size_t k, const std::vector<float>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_f32vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_f32vector(k, &data[0]));
     }
@@ -1224,6 +1251,9 @@ pmt_t init_f64vector(size_t k, const double* data)
 
 pmt_t init_f64vector(size_t k, const std::vector<double>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_f64vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_f64vector(k, &data[0]));
     }
@@ -1355,6 +1385,9 @@ pmt_t init_c32vector(size_t k, const std::complex<float>* data)
 
 pmt_t init_c32vector(size_t k, const std::vector<std::complex<float>>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_c32vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_c32vector(k, &data[0]));
     }
@@ -1485,6 +1518,9 @@ pmt_t init_c64vector(size_t k, const std::complex<double>* data)
 
 pmt_t init_c64vector(size_t k, const std::vector<std::complex<double>>& data)
 {
+    // never read past the end of data
+    if (k > data.size())
+        throw out_of_range("pmt_init_c64vector", from_long(k));
     if (k) {
         return pmt_t(new pmt_c64vector(k, &data[0]));
     }
