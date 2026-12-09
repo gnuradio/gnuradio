@@ -81,6 +81,14 @@ private:
     void allocate_block_detail(basic_block_sptr block);
     void connect_block_inputs(basic_block_sptr block);
 
+    /*! Determine the transfer type of the buffer on an edge, from the
+     * buffer types of its source output port and destination input port.
+     */
+    transfer_type calc_transfer_type(basic_block_sptr src_block,
+                                     int src_port,
+                                     basic_block_sptr dst_block,
+                                     int dst_port);
+
     /* Throws if the consumers of any output port use different input
      * buffer types. An output port has a single buffer, and that
      * buffer can only serve one kind of reader.

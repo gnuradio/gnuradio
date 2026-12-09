@@ -195,6 +195,31 @@ void flat_flowgraph::check_fanout_buffer_types()
     }
 }
 
+transfer_type flat_flowgraph::calc_transfer_type(basic_block_sptr src_block,
+                                                int src_port,
+                                                basic_block_sptr dst_block,
+                                                int dst_port)
+{
+    block_sptr src_grblock = cast_to_block_sptr(src_block);
+    block_sptr dst_grblock = cast_to_block_sptr(dst_block);
+    if (!src_grblock || !dst_grblock)
+        throw std::runtime_error("calc_transfer_type found non-gr::block");
+
+    // The transfer type depends on the buffer type of the upstream output port
+    // and of the downstream input port
+    buffer_type src_buf_type =
+        src_grblock->output_signature()->stream_buffer_type(src_port);
+    buffer_type dest_buf_type =
+        dst_grblock->input_signature()->stream_buffer_type(dst_port);
+
+    if (src_buf_type == buffer_double_mapped::type) {
+        return (dest_buf_type == buffer_double_mapped::type) ? transfer_type::HOST_TO_HOST
+                                                             : transfer_type::HOST_TO_DEVICE;
+    }
+    return (dest_buf_type == buffer_double_mapped::type) ? transfer_type::DEVICE_TO_HOST
+                                                         : transfer_type::DEVICE_TO_DEVICE;
+}
+
 void flat_flowgraph::connect_block_inputs(basic_block_sptr block)
 {
     block_sptr grblock = cast_to_block_sptr(block);
@@ -223,20 +248,7 @@ void flat_flowgraph::connect_block_inputs(basic_block_sptr block)
         buffer_type dest_buf_type =
             grblock->input_signature()->stream_buffer_type(dst_port);
 
-        transfer_type buf_xfer_type;
-        if (src_buf_type == buffer_double_mapped::type &&
-            dest_buf_type == buffer_double_mapped::type) {
-            buf_xfer_type = transfer_type::HOST_TO_HOST;
-        } else if (src_buf_type != buffer_double_mapped::type &&
-                   dest_buf_type == buffer_double_mapped::type) {
-            buf_xfer_type = transfer_type::DEVICE_TO_HOST;
-        } else if (src_buf_type == buffer_double_mapped::type &&
-                   dest_buf_type != buffer_double_mapped::type) {
-            buf_xfer_type = transfer_type::HOST_TO_DEVICE;
-        } else if (src_buf_type != buffer_double_mapped::type &&
-                   dest_buf_type != buffer_double_mapped::type) {
-            buf_xfer_type = transfer_type::DEVICE_TO_DEVICE;
-        }
+        transfer_type buf_xfer_type = calc_transfer_type(src_block, src_port, block, dst_port);
 
         buffer_sptr src_buffer;
         if (dest_buf_type == buffer_double_mapped::type ||
@@ -356,6 +368,10 @@ void flat_flowgraph::merge_connections(flat_flowgraph_sptr old_ffg)
         }
     }
 
+    // Blocks added to the flowgraph have to be aligned once every edge is
+    // connected, so collect them here and align them afterwards
+    std::vector<block_sptr> new_blocks;
+
     // Now connect inputs to outputs, reusing old buffer readers if they exist
     for (basic_block_viter_t p = d_blocks.begin(); p != d_blocks.end(); p++) {
         block_sptr block = cast_to_block_sptr(*p);
@@ -393,14 +409,20 @@ void flat_flowgraph::merge_connections(flat_flowgraph_sptr old_ffg)
                     detail->set_input(
                         i, buffer_add_reader(src_buffer, block->history() - 1, block));
                 }
+
+                // connect_block_inputs() is only called for blocks that are new to
+                // the flowgraph, so the transfer type of buffers that already
+                // existed has to be set here as well.  A buffer created for a block
+                // that was added during a reconfiguration has no transfer type yet,
+                // and reading or writing it would fail with DEFAULT_INVALID.
+                src_buffer->set_transfer_type(
+                    calc_transfer_type(edge.src().block(), edge.src().port(), *p, i));
             }
         } else {
             // Block is new, it just needs buffer readers at this point
             d_debug_logger->debug("new block");
             connect_block_inputs(block);
-
-            // Make sure all buffers are aligned
-            setup_buffer_alignment(block);
+            new_blocks.push_back(block);
         }
 
         // Connect message ports connections
@@ -421,6 +443,14 @@ void flat_flowgraph::merge_connections(flat_flowgraph_sptr old_ffg)
         // flowgraph.
         block->detail()->reset_nitem_counters();
         block->detail()->clear_tags();
+    }
+
+    // Make sure all buffers are aligned. setup_buffer_alignment() reads and writes
+    // through the buffers, so this can only happen after every edge has been
+    // connected: an output buffer has no transfer type, and therefore no valid
+    // pointer, until the block that reads it has been processed.
+    for (const auto& block : new_blocks) {
+        setup_buffer_alignment(block);
     }
 }
 
