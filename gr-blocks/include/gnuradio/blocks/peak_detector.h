@@ -50,7 +50,9 @@ public:
      *        within this step range. If there is a larger value,
      *        we set that as the peak and look ahead again. This is
      *        continued until the highest point is found with This
-     *        look-ahead range.
+     *        look-ahead range. The search for a peak also ends when
+     *        look_ahead samples pass without a larger value, so a
+     *        later peak outside the range is reported separately.
      * \param alpha The gain value of a moving average filter
      */
     static sptr make(float threshold_factor_rise = 0.25,

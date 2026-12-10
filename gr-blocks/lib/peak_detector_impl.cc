@@ -112,6 +112,17 @@ int peak_detector_impl<T>::work(int noutput_items,
                 // printf("Leaving  State 1: Peak: %f  Peak Ind: %d   i: %d noutput_items:
                 // %d\n", peak_val, peak_ind, i, noutput_items);
             }
+
+            // The look-ahead range limits how long a peak candidate is followed:
+            // after d_look_ahead samples without a larger value the candidate
+            // is the peak. A larger value inside the range restarts the range,
+            // as described in peak_detector.h. The current sample is not
+            // consumed here, so the search for the next peak starts at it.
+            if (state == 1 && d_look_ahead > 0 && (i - peak_ind) >= d_look_ahead) {
+                optr[peak_ind] = 1;
+                state = 0;
+                peak_val = lowest_value<T>();
+            }
         }
     }
 
