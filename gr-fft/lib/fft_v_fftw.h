@@ -22,6 +22,7 @@ class FFT_API fft_v_fftw : public fft_v<T, forward>
 {
 private:
     const unsigned int d_fft_size;
+    const unsigned int d_input_size;
     fft<gr_complex, forward> d_fft;
     std::vector<float> d_window;
     const bool d_shift;
@@ -31,7 +32,8 @@ public:
     fft_v_fftw(int fft_size,
                const std::vector<float>& window,
                bool shift,
-               int nthreads = 1);
+               int nthreads = 1,
+               int input_size = 0);
 
     ~fft_v_fftw() override {}
 
