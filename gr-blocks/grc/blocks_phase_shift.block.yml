@@ -1,5 +1,6 @@
 id: blocks_phase_shift
 label: Phase Shift
+flags: [ python, cpp ]
 
 parameters:
 -   id: shift
@@ -26,6 +27,13 @@ outputs:
 templates:
     imports: from gnuradio import blocks
     make: blocks.phase_shift(${shift}, ${is_radians})
+    callbacks:
+    - set_shift(${shift})
+
+cpp_templates:
+    includes: ['#include <gnuradio/blocks/phase_shift.h>']
+    declarations: 'blocks::phase_shift::sptr ${id};'
+    make: 'this->${id} = blocks::phase_shift::make(${shift}, ${is_radians});'
     callbacks:
     - set_shift(${shift})
 
