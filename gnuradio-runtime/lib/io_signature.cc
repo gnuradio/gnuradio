@@ -170,8 +170,9 @@ io_signature::~io_signature() {}
 
 int io_signature::sizeof_stream_item(int _index) const
 {
-    if (_index < 0)
+    if (_index < 0) {
         throw std::invalid_argument("gr::io_signature::sizeof_stream_item");
+    }
 
     size_t index = _index;
     return d_sizeof_stream_item[std::min(index, d_sizeof_stream_item.size() - 1)];

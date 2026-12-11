@@ -41,8 +41,9 @@ static vmcircbuf_factory* s_default_factory = 0;
 
 vmcircbuf_factory* vmcircbuf_sysconfig::get_default_factory()
 {
-    if (s_default_factory)
+    if (s_default_factory) {
         return s_default_factory;
+    }
 
     bool verbose = false;
 
@@ -108,8 +109,9 @@ void vmcircbuf_sysconfig::set_default_factory(vmcircbuf_factory* f)
 static void init_buffer(const vmcircbuf& c, int counter, int size)
 {
     unsigned int* p = (unsigned int*)c.pointer_to_first_copy();
-    for (unsigned int i = 0; i < size / sizeof(int); i++)
+    for (unsigned int i = 0; i < size / sizeof(int); i++) {
         p[i] = counter + i;
+    }
 }
 
 static bool check_mapping(
@@ -244,8 +246,9 @@ bool vmcircbuf_sysconfig::test_factory(vmcircbuf_factory* f, int verbose)
 bool vmcircbuf_sysconfig::test_all_factories(int verbose)
 {
     std::vector<vmcircbuf_factory*> all = all_factories();
-    if (all.empty())
+    if (all.empty()) {
         return false;
+    }
 
     gr::logger log("test all factories");
     bool any_ok = false;

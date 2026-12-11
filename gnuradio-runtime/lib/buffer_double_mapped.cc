@@ -47,8 +47,9 @@ buffer_double_mapped::buffer_double_mapped(int nitems,
              link)
 {
     gr::configure_default_loggers(d_logger, d_debug_logger, "buffer_double_mapped");
-    if (!allocate_buffer(nitems))
+    if (!allocate_buffer(nitems)) {
         throw std::bad_alloc();
+    }
 
 #ifdef BUFFER_DEBUG
     d_logger->debug(
@@ -101,8 +102,9 @@ bool buffer_double_mapped::allocate_buffer(int nitems)
     int min_nitems = minimum_buffer_items(d_sizeof_item, granularity);
 
     // Round-up nitems to a multiple of min_nitems.
-    if (nitems % min_nitems != 0)
+    if (nitems % min_nitems != 0) {
         nitems = ((nitems / min_nitems) + 1) * min_nitems;
+    }
 
     // If we rounded-up a whole bunch, give the user a heads up.
     // This only happens if sizeof_item is not a power of two.
@@ -133,10 +135,10 @@ bool buffer_double_mapped::allocate_buffer(int nitems)
 
 int buffer_double_mapped::space_available()
 {
-    if (d_readers.empty())
+    if (d_readers.empty()) {
         return d_bufsize - 1; // See comment below
 
-    else {
+    } else {
 
         // Find out the maximum amount of data available to our readers
         int most_data = d_readers[0]->items_available();

@@ -54,8 +54,9 @@ vmcircbuf_mmap_tmpfile::vmcircbuf_mmap_tmpfile(size_t size) : gr::vmcircbuf(size
 
         seg_fd = open(seg_name.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
         if (seg_fd == -1) {
-            if (errno == EEXIST) // File already exists (shouldn't happen).  Try again
+            if (errno == EEXIST) { // File already exists (shouldn't happen).  Try again
                 continue;
+            }
 
             d_logger->error("open [{:s}]", seg_name.string());
             throw std::runtime_error("gr::vmcircbuf_mmap_tmpfile");
@@ -137,8 +138,9 @@ gr::vmcircbuf_factory* vmcircbuf_mmap_tmpfile_factory::s_the_factory = 0;
 
 gr::vmcircbuf_factory* vmcircbuf_mmap_tmpfile_factory::singleton()
 {
-    if (s_the_factory)
+    if (s_the_factory) {
         return s_the_factory;
+    }
 
     s_the_factory = new gr::vmcircbuf_mmap_tmpfile_factory();
     return s_the_factory;

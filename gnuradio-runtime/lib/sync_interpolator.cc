@@ -24,8 +24,9 @@ sync_interpolator::sync_interpolator(const std::string& name,
 void sync_interpolator::forecast(int noutput_items, gr_vector_int& ninput_items_required)
 {
     unsigned ninputs = ninput_items_required.size();
-    for (unsigned i = 0; i < ninputs; i++)
+    for (unsigned i = 0; i < ninputs; i++) {
         ninput_items_required[i] = fixed_rate_noutput_to_ninput(noutput_items);
+    }
 }
 
 int sync_interpolator::fixed_rate_noutput_to_ninput(int noutput_items)
@@ -44,8 +45,9 @@ int sync_interpolator::general_work(int noutput_items,
                                     gr_vector_void_star& output_items)
 {
     int r = work(noutput_items, input_items, output_items);
-    if (r > 0)
+    if (r > 0) {
         consume_each(r / interpolation());
+    }
     return r;
 }
 

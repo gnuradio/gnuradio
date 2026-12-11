@@ -246,8 +246,9 @@ public:
     {
         gr::thread::scoped_lock lock(d_mutex);
 
-        if (--d_active_pointer_counter == 0)
+        if (--d_active_pointer_counter == 0) {
             d_cv.notify_all();
+        }
     }
 
     /*!

@@ -58,16 +58,18 @@ block_detail::~block_detail()
 
 void block_detail::set_input(unsigned int which, buffer_reader_sptr reader)
 {
-    if (which >= d_ninputs)
+    if (which >= d_ninputs) {
         throw std::invalid_argument("block_detail::set_input");
+    }
 
     d_input[which] = reader;
 }
 
 void block_detail::set_output(unsigned int which, buffer_sptr buffer)
 {
-    if (which >= d_noutputs)
+    if (which >= d_noutputs) {
         throw std::invalid_argument("block_detail::set_output");
+    }
 
     d_output[which] = buffer;
 }
@@ -80,11 +82,13 @@ block_detail_sptr make_block_detail(unsigned int ninputs, unsigned int noutputs)
 void block_detail::set_done(bool done)
 {
     d_done = done;
-    for (unsigned int i = 0; i < d_noutputs; i++)
+    for (unsigned int i = 0; i < d_noutputs; i++) {
         d_output[i]->set_done(done);
+    }
 
-    for (unsigned int i = 0; i < d_ninputs; i++)
+    for (unsigned int i = 0; i < d_ninputs; i++) {
         d_input[i]->set_done(done);
+    }
 }
 
 void block_detail::consume(int which_input, int how_many_items)
@@ -129,15 +133,17 @@ void block_detail::produce_each(int how_many_items)
 
 uint64_t block_detail::nitems_read(unsigned int which_input)
 {
-    if (which_input >= d_ninputs)
+    if (which_input >= d_ninputs) {
         throw std::invalid_argument("block_detail::n_input_items");
+    }
     return d_input[which_input]->nitems_read();
 }
 
 uint64_t block_detail::nitems_written(unsigned int which_output)
 {
-    if (which_output >= d_noutputs)
+    if (which_output >= d_noutputs) {
         throw std::invalid_argument("block_detail::n_output_items");
+    }
     return d_output[which_output]->nitems_written();
 }
 
@@ -343,10 +349,11 @@ float block_detail::pc_nproduced() { return d_ins_nproduced; }
 
 float block_detail::pc_input_buffers_full(size_t which)
 {
-    if (which < d_ins_input_buffers_full.size())
+    if (which < d_ins_input_buffers_full.size()) {
         return d_ins_input_buffers_full[which];
-    else
+    } else {
         return 0;
+    }
 }
 
 std::vector<float> block_detail::pc_input_buffers_full()
@@ -356,10 +363,11 @@ std::vector<float> block_detail::pc_input_buffers_full()
 
 float block_detail::pc_output_buffers_full(size_t which)
 {
-    if (which < d_ins_output_buffers_full.size())
+    if (which < d_ins_output_buffers_full.size()) {
         return d_ins_output_buffers_full[which];
-    else
+    } else {
         return 0;
+    }
 }
 
 std::vector<float> block_detail::pc_output_buffers_full()
@@ -375,10 +383,11 @@ float block_detail::pc_nproduced_avg() { return d_avg_nproduced; }
 
 float block_detail::pc_input_buffers_full_avg(size_t which)
 {
-    if (which < d_avg_input_buffers_full.size())
+    if (which < d_avg_input_buffers_full.size()) {
         return d_avg_input_buffers_full[which];
-    else
+    } else {
         return 0;
+    }
 }
 
 std::vector<float> block_detail::pc_input_buffers_full_avg()
@@ -388,10 +397,11 @@ std::vector<float> block_detail::pc_input_buffers_full_avg()
 
 float block_detail::pc_output_buffers_full_avg(size_t which)
 {
-    if (which < d_avg_output_buffers_full.size())
+    if (which < d_avg_output_buffers_full.size()) {
         return d_avg_output_buffers_full[which];
-    else
+    } else {
         return 0;
+    }
 }
 
 std::vector<float> block_detail::pc_output_buffers_full_avg()
@@ -410,33 +420,37 @@ float block_detail::pc_nproduced_var() { return d_var_nproduced / (d_pc_counter 
 
 float block_detail::pc_input_buffers_full_var(size_t which)
 {
-    if (which < d_avg_input_buffers_full.size())
+    if (which < d_avg_input_buffers_full.size()) {
         return d_var_input_buffers_full[which] / (d_pc_counter - 1);
-    else
+    } else {
         return 0;
+    }
 }
 
 std::vector<float> block_detail::pc_input_buffers_full_var()
 {
     std::vector<float> var(d_avg_input_buffers_full.size(), 0);
-    for (size_t i = 0; i < d_avg_input_buffers_full.size(); i++)
+    for (size_t i = 0; i < d_avg_input_buffers_full.size(); i++) {
         var[i] = d_avg_input_buffers_full[i] / (d_pc_counter - 1);
+    }
     return var;
 }
 
 float block_detail::pc_output_buffers_full_var(size_t which)
 {
-    if (which < d_avg_output_buffers_full.size())
+    if (which < d_avg_output_buffers_full.size()) {
         return d_var_output_buffers_full[which] / (d_pc_counter - 1);
-    else
+    } else {
         return 0;
+    }
 }
 
 std::vector<float> block_detail::pc_output_buffers_full_var()
 {
     std::vector<float> var(d_avg_output_buffers_full.size(), 0);
-    for (size_t i = 0; i < d_avg_output_buffers_full.size(); i++)
+    for (size_t i = 0; i < d_avg_output_buffers_full.size(); i++) {
         var[i] = d_avg_output_buffers_full[i] / (d_pc_counter - 1);
+    }
     return var;
 }
 

@@ -40,8 +40,9 @@ void tpb_detail::notify_downstream(block_detail* d)
 
     for (size_t i = 0; i < d->d_output.size(); i++) {
         buffer_sptr buf = d->d_output[i];
-        for (size_t j = 0, k = buf->nreaders(); j < k; j++)
+        for (size_t j = 0, k = buf->nreaders(); j < k; j++) {
             buf->reader(j)->link()->detail()->d_tpb.set_input_changed();
+        }
     }
 }
 
