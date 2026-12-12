@@ -45,8 +45,9 @@ public:
                      gr_vector_void_star& output_items) override
     {
         // eat any input that's available
-        for (unsigned i = 0; i < ninput_items.size(); i++)
+        for (unsigned i = 0; i < ninput_items.size(); i++) {
             consume(i, ninput_items[i]);
+        }
 
         return noutput_items;
     }
@@ -150,10 +151,11 @@ BOOST_AUTO_TEST_CASE(t2)
 
         space = buf->space_available();
 
-        if (idx <= 9)
+        if (idx <= 9) {
             BOOST_CHECK(space == (idx * 1000));
-        else
+        } else {
             BOOST_CHECK(space == ((idx * 1000) - (nitems / 2)));
+        }
 
         if (idx == 9) {
             buf->update_write_pointer(nitems / 2);
@@ -168,14 +170,16 @@ BOOST_AUTO_TEST_CASE(t2)
     // Now the (nitems / 2) at the beginning of the buffer should be available
     BOOST_CHECK(rdr1->items_available() == (nitems / 2));
 
-    for (int idx = 0; idx < 4; ++idx)
+    for (int idx = 0; idx < 4; ++idx) {
         rdr1->update_read_pointer(1024);
+    }
 
     BOOST_CHECK(buf->space_available() == (nitems / 2));
     BOOST_CHECK(rdr1->items_available() == (nitems / 4));
 
-    for (int idx = 0; idx < 4; ++idx)
+    for (int idx = 0; idx < 4; ++idx) {
         rdr1->update_read_pointer(1000);
+    }
 
     BOOST_CHECK(buf->space_available() == (nitems / 2));
     BOOST_CHECK(rdr1->items_available() == 96);

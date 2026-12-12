@@ -45,8 +45,9 @@ buffer::create_reader(buffer_sptr buf, int nzero_preload, block_sptr link, int d
 buffer_reader_sptr
 buffer_add_reader(buffer_sptr buf, int nzero_preload, block_sptr link, int delay)
 {
-    if (nzero_preload < 0)
+    if (nzero_preload < 0) {
         throw std::invalid_argument("buffer_add_reader: nzero_preload must be >= 0");
+    }
 
     buffer_reader_sptr r = buf->create_reader(buf, nzero_preload, link, delay);
 
@@ -168,11 +169,13 @@ std::tuple<uint64_t, uint64_t> buffer_reader::offsets_to_bounds(uint64_t start,
     uint64_t lower_bound = start - d_attr_delay;
     uint64_t upper_bound = end - d_attr_delay;
     // check for underflow and if so saturate at 0
-    if (lower_bound > start)
+    if (lower_bound > start) {
         lower_bound = 0;
+    }
     // check for underflow and if so saturate at 0
-    if (upper_bound > end)
+    if (upper_bound > end) {
         upper_bound = 0;
+    }
     return { lower_bound, upper_bound };
 }
 

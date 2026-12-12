@@ -36,11 +36,11 @@ private:
 public:
     bool operator()(pmt::pmt_t const& queue_key1, pmt::pmt_t const& queue_key2) const
     {
-        if (pmt::eqv(queue_key2, d_system_port))
+        if (pmt::eqv(queue_key2, d_system_port)) {
             return false;
-        else if (pmt::eqv(queue_key1, d_system_port))
+        } else if (pmt::eqv(queue_key1, d_system_port)) {
             return true;
-        else {
+        } else {
             pmt::comparator cmp;
             return cmp(queue_key1, queue_key2);
         }
@@ -251,8 +251,9 @@ public:
     //! is the queue empty?
     bool empty_p(pmt::pmt_t which_port)
     {
-        if (msg_queue.find(which_port) == msg_queue.end())
+        if (msg_queue.find(which_port) == msg_queue.end()) {
             throw std::runtime_error("port does not exist!");
+        }
         return msg_queue[which_port].empty();
     }
     bool empty_p()
@@ -282,8 +283,9 @@ public:
     size_t nmsgs(pmt::pmt_t which_port)
     {
         gr::thread::scoped_lock guard(mutex);
-        if (msg_queue.find(which_port) == msg_queue.end())
+        if (msg_queue.find(which_port) == msg_queue.end()) {
             throw std::runtime_error("port does not exist!");
+        }
         return msg_queue[which_port].size();
     }
 

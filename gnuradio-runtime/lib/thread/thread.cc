@@ -220,8 +220,9 @@ void set_thread_name(gr_thread_t thread, std::string name)
     }
 #endif
 
-    if (name.empty())
+    if (name.empty()) {
         name = "thread " + std::to_string((unsigned long long)thread);
+    }
 
 #if defined(__GR_TARGET_DEFAULT__)
     // Maximum accepted by PR_SET_NAME **EXCL ZERO TERMINATOR**

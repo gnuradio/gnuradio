@@ -299,14 +299,16 @@ bool serialize(pmt_t obj, std::streambuf& sb)
 tail_recursion:
 
     if (is_bool(obj)) {
-        if (eq(obj, PMT_T))
+        if (eq(obj, PMT_T)) {
             return serialize_untagged_u8(PST_TRUE, sb);
-        else
+        } else {
             return serialize_untagged_u8(PST_FALSE, sb);
+        }
     }
 
-    if (is_null(obj))
+    if (is_null(obj)) {
         return serialize_untagged_u8(PST_NULL, sb);
+    }
 
     if (is_symbol(obj)) {
         const std::string s = symbol_to_string(obj);
@@ -320,8 +322,9 @@ tail_recursion:
     if (is_pair(obj)) {
         ok = serialize_untagged_u8(is_dict(obj) ? PST_DICT : PST_PAIR, sb);
         ok &= serialize(car(obj), sb);
-        if (!ok)
+        if (!ok) {
             return false;
+        }
         obj = cdr(obj);
         goto tail_recursion;
     }
@@ -536,8 +539,9 @@ tail_recursion:
         }
     }
 
-    if (is_dict(obj))
+    if (is_dict(obj)) {
         throw notimplemented("pmt::serialize (dict)", obj);
+    }
 
     if (is_tuple(obj)) {
         size_t tuple_len = pmt::length(obj);
@@ -569,8 +573,9 @@ pmt_t deserialize(std::streambuf& sb)
     double f64;
     char tmpbuf[1024];
 
-    if (!deserialize_untagged_u8(&tag, sb))
+    if (!deserialize_untagged_u8(&tag, sb)) {
         return PMT_EOF;
+    }
 
     switch (tag) {
     case PST_TRUE:
@@ -583,27 +588,33 @@ pmt_t deserialize(std::streambuf& sb)
         return PMT_NIL;
 
     case PST_SYMBOL:
-        if (!deserialize_untagged_u16(&u16, sb))
+        if (!deserialize_untagged_u16(&u16, sb)) {
             goto error;
-        if (u16 > sizeof(tmpbuf))
+        }
+        if (u16 > sizeof(tmpbuf)) {
             throw notimplemented("pmt::deserialize: very long symbol", PMT_F);
-        if (sb.sgetn(tmpbuf, u16) != u16)
+        }
+        if (sb.sgetn(tmpbuf, u16) != u16) {
             goto error;
+        }
         return intern(std::string(tmpbuf, u16));
 
     case PST_INT32:
-        if (!deserialize_untagged_u32(&u32, sb))
+        if (!deserialize_untagged_u32(&u32, sb)) {
             goto error;
+        }
         return from_long((int32_t)u32);
 
     case PST_UINT64:
-        if (!deserialize_untagged_u64(&u64, sb))
+        if (!deserialize_untagged_u64(&u64, sb)) {
             goto error;
+        }
         return from_uint64(u64);
 
     case PST_INT64:
-        if (!deserialize_untagged_u64(&u64, sb))
+        if (!deserialize_untagged_u64(&u64, sb)) {
             goto error;
+        }
         return from_long(u64);
 
     case PST_PAIR:
@@ -613,14 +624,16 @@ pmt_t deserialize(std::streambuf& sb)
         return parse_pair(sb, PST_DICT);
 
     case PST_DOUBLE:
-        if (!deserialize_untagged_f64(&f64, sb))
+        if (!deserialize_untagged_f64(&f64, sb)) {
             goto error;
+        }
         return from_double(f64);
 
     case PST_COMPLEX: {
         double r, i;
-        if (!deserialize_untagged_f64(&r, sb) || !deserialize_untagged_f64(&i, sb))
+        if (!deserialize_untagged_f64(&r, sb) || !deserialize_untagged_f64(&i, sb)) {
             goto error;
+        }
         return make_rectangular(r, i);
     }
 
@@ -634,8 +647,9 @@ pmt_t deserialize(std::streambuf& sb)
 
     case PST_VECTOR: {
         uint32_t nitems;
-        if (!deserialize_untagged_u32(&nitems, sb))
+        if (!deserialize_untagged_u32(&nitems, sb)) {
             goto error;
+        }
         pmt_t vec = make_vector(nitems, PMT_NIL);
         for (uint32_t i = 0; i < nitems; i++) {
             pmt_t item = deserialize(sb);
@@ -652,15 +666,18 @@ pmt_t deserialize(std::streambuf& sb)
         std::vector<uint32_t> u32v;
         std::vector<uint64_t> u64v;
 
-        if (!deserialize_untagged_u8(&utag, sb))
+        if (!deserialize_untagged_u8(&utag, sb)) {
             return PMT_EOF;
+        }
 
-        if (!deserialize_untagged_u32(&nitems, sb))
+        if (!deserialize_untagged_u32(&nitems, sb)) {
             goto error;
+        }
 
         deserialize_untagged_u8(&npad, sb);
-        for (size_t i = 0; i < npad; i++)
+        for (size_t i = 0; i < npad; i++) {
             deserialize_untagged_u8(&u8, sb);
+        }
 
 
         switch (utag) {
@@ -782,22 +799,26 @@ pmt_t parse_pair(std::streambuf& sb, uint8_t type)
     while (1) {
         expr = deserialize(sb); // read the car
 
-        if (type == PST_DICT)
+        if (type == PST_DICT) {
             nptr = dcons(expr, PMT_NIL); // build new cell
-        else
+        } else {
             nptr = cons(expr, PMT_NIL); // build new cell
+        }
 
-        if (is_null(lastnptr))
+        if (is_null(lastnptr)) {
             val = nptr;
-        else
+        } else {
             set_cdr(lastnptr, nptr);
+        }
         lastnptr = nptr;
 
-        if (!deserialize_untagged_u8(&tag, sb)) // get tag of cdr
+        if (!deserialize_untagged_u8(&tag, sb)) { // get tag of cdr
             throw exception("pmt::deserialize: malformed input stream", PMT_F);
+        }
 
-        if (tag == PST_PAIR)
+        if (tag == PST_PAIR) {
             continue; // keep on looping...
+        }
 
         if (tag == PST_NULL) {
             expr = PMT_NIL;

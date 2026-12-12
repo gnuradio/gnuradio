@@ -90,9 +90,10 @@ void hier_block2_detail::connect(basic_block_sptr src,
                           endpoint(src, src_port).identifier(),
                           endpoint(dst, dst_port).identifier());
 
-    if (src.get() == dst.get())
+    if (src.get() == dst.get()) {
         throw std::invalid_argument(
             "connect: src and destination blocks cannot be the same");
+    }
 
     hier_block2_sptr src_block(cast_to_hier_block2_sptr(src));
     hier_block2_sptr dst_block(cast_to_hier_block2_sptr(dst));
@@ -294,9 +295,10 @@ void hier_block2_detail::disconnect(basic_block_sptr src,
                           endpoint(src, src_port).identifier(),
                           endpoint(dst, dst_port).identifier());
 
-    if (src.get() == dst.get())
+    if (src.get() == dst.get()) {
         throw std::invalid_argument(
             "disconnect: source and destination blocks cannot be the same");
+    }
 
     hier_block2_sptr src_block(cast_to_hier_block2_sptr(src));
     hier_block2_sptr dst_block(cast_to_hier_block2_sptr(dst));
@@ -311,11 +313,13 @@ void hier_block2_detail::disconnect(basic_block_sptr src,
         dst_block->d_detail->reset_parent();
     }
 
-    if (src.get() == d_owner)
+    if (src.get() == d_owner) {
         return disconnect_input(src_port, dst_port, dst);
+    }
 
-    if (dst.get() == d_owner)
+    if (dst.get() == d_owner) {
         return disconnect_output(dst_port, src_port, src);
+    }
 
     // Internal connections
     d_fg->disconnect(src, src_port, dst, dst_port);
@@ -754,8 +758,9 @@ void hier_block2_detail::flatten_aux(flat_flowgraph_sptr sfg) const
             throw std::runtime_error(msg.str());
         }
 
-        for (unsigned int j = 0; j < d_inputs[i].size(); j++)
+        for (unsigned int j = 0; j < d_inputs[i].size(); j++) {
             tmp.push_back(d_inputs[i][j].block());
+        }
     }
 
     for (unsigned int i = 0; i < d_outputs.size(); i++) {
@@ -860,12 +865,13 @@ void hier_block2_detail::lock()
     d_debug_logger->debug("lock: entered in {:p}", (void*)this);
 
     auto parent = d_parent.lock();
-    if (parent)
+    if (parent) {
         parent->d_detail->lock();
-    else {
+    } else {
         auto owner = dynamic_cast<top_block*>(d_owner);
-        if (owner)
+        if (owner) {
             owner->lock();
+        }
     }
 }
 
@@ -874,12 +880,13 @@ void hier_block2_detail::unlock()
     d_debug_logger->debug("unlock: entered in {:p}", (void*)this);
 
     auto parent = d_parent.lock();
-    if (parent)
+    if (parent) {
         parent->d_detail->unlock();
-    else {
+    } else {
         auto owner = dynamic_cast<top_block*>(d_owner);
-        if (owner)
+        if (owner) {
             owner->unlock();
+        }
     }
 }
 
@@ -946,10 +953,12 @@ void hier_block2_detail::reset_parent(bool force)
         d_parent_refcnt = 0;
         d_parent.reset();
     } else {
-        if (d_parent_refcnt > 0)
+        if (d_parent_refcnt > 0) {
             d_parent_refcnt--;
-        if (d_parent_refcnt == 0)
+        }
+        if (d_parent_refcnt == 0) {
             d_parent.reset();
+        }
     }
 }
 
@@ -961,24 +970,28 @@ void hier_block2_detail::reset_hier_blocks_parent()
 
     for (b = tmp.begin(); b != tmp.end(); b++) {
         hb = cast_to_hier_block2_sptr(*b);
-        if (hb)
+        if (hb) {
             hb->d_detail->reset_parent(true);
+        }
     }
 
     for (b = d_blocks.begin(); b != d_blocks.end(); b++) {
         hb = cast_to_hier_block2_sptr(*b);
-        if (hb)
+        if (hb) {
             hb->d_detail->reset_parent(true);
+        }
     }
 
     for (unsigned int i = 0; i < d_inputs.size(); i++) {
-        if (d_inputs[i].empty())
+        if (d_inputs[i].empty()) {
             continue;
+        }
 
         for (unsigned int j = 0; j < d_inputs[i].size(); j++) {
             hb = cast_to_hier_block2_sptr(d_inputs[i][j].block());
-            if (hb)
+            if (hb) {
                 hb->d_detail->reset_parent(true);
+            }
         }
     }
 
@@ -986,8 +999,9 @@ void hier_block2_detail::reset_hier_blocks_parent()
         basic_block_sptr blk = d_outputs[i].block();
         if (blk) {
             hb = cast_to_hier_block2_sptr(blk);
-            if (hb)
+            if (hb) {
                 hb->d_detail->reset_parent(true);
+            }
         }
     }
 }

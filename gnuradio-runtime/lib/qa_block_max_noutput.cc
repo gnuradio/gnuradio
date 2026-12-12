@@ -66,8 +66,9 @@ private:
                                link,
                                defer_alloc_t::defer_alloc)
     {
-        if (!allocate_buffer(nitems * growth))
+        if (!allocate_buffer(nitems * growth)) {
             throw std::bad_alloc();
+        }
     }
 };
 
