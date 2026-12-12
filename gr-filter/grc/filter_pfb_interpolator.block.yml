@@ -42,14 +42,13 @@ templates:
 
 cpp_templates:
     includes: ['#include <gnuradio/filter/pfb_interpolator_ccf.h>']
-    declarations: 'pfb::interpolator_ccf::sptr ${id};'
+    declarations: 'gr::filter::pfb_interpolator_ccf::sptr ${id};'
     make: |-
         std::vector<float> taps = {${str(taps)[1:-1]}};
-        this->${id} = pfb::interpolator_ccf::make(
+        this->${id} = gr::filter::pfb_interpolator_ccf::make(
             ${interp},
-            taps,
-            ${atten});
-        this->${id}.declare_sample_delay(${samp_delay});
+            taps);
+        this->${id}->declare_sample_delay(${samp_delay});
     link: ['gnuradio::gnuradio-filter']
     callbacks:
     - set_taps(taps)
