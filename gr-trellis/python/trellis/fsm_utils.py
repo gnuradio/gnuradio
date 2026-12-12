@@ -86,7 +86,7 @@ def make_cpm_signals(K, P, M, L, q, frac):
     "A decomposition approach to CPM", IEEE Trans. Info Theory, March 1988
     See also my own notes at http://www.eecs.umich.edu/~anastas/docs/cpm.pdf
     """
-    Q = numpy.size(q) / L
+    Q = numpy.size(q) // L
     h = (1.0 * K) / P
     f0 = -h * (M - 1) / 2
     dt = 0.0
@@ -101,7 +101,7 @@ def make_cpm_signals(K, P, M, L, q, frac):
     X = (M**L) * P
     PSI = numpy.empty((X, Q))
     for x in range(X):
-        xv = dec2base(x / P, M, L)
+        xv = dec2base(x // P, M, L)
         xv = numpy.append(xv, x % P)
         qq1 = numpy.zeros(Q)
         for m in range(L):
