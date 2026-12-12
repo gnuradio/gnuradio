@@ -19,7 +19,13 @@ from ._templates import MakoTemplates, no_quotes
 from ._flags import Flags
 
 from ..base import Element
+from ..params.template_arg import TemplateArg
 from ..utils.descriptors import lazy_property
+
+PYTHON_CODEGEN_PARAM_DTYPES = frozenset({
+    'int', 'real', 'float', 'complex', 'short', 'byte', 'hex',
+    'int_vector', 'real_vector', 'float_vector', 'complex_vector',
+})
 
 
 def _get_elem(iterable, key):
@@ -397,7 +403,7 @@ class Block(Element):
     def get_var_value(self):
         return self.templates.render('var_value')
 
-    def get_callbacks(self):
+    def get_callbacks(self, namespace=None):
         """
         Get a list of function callbacks for this block.
 
@@ -405,11 +411,12 @@ class Block(Element):
             a list of strings
         """
         def make_callback(callback):
-            if 'self.' in callback:
+            stripped = re.sub(r'\bself\.all_params\[[^\]]+\]', '', callback)
+            if 'self.' in stripped:
                 return callback
             return 'self.{}.{}'.format(self.name, callback)
 
-        return [make_callback(c) for c in self.templates.render('callbacks')]
+        return [make_callback(c) for c in self.templates.render('callbacks', namespace=namespace)]
 
     def get_cpp_callbacks(self):
         """
@@ -637,6 +644,36 @@ class Block(Element):
     @property
     def namespace_templates(self):
         return {key: param.template_arg for key, param in self.params.items()}
+
+    @staticmethod
+    def is_python_codegen_param(param):
+        if param.is_enum() or param.dtype not in PYTHON_CODEGEN_PARAM_DTYPES:
+            return False
+        code = param.to_code().strip()
+        if not code:
+            return False
+        try:
+            call = ast.parse(f'f(\n{code}\n)', mode='eval').body
+        except SyntaxError:
+            return False
+        return (
+            isinstance(call, ast.Call)
+            and len(call.args) == 1
+            and not call.keywords
+            and not isinstance(call.args[0], ast.Starred)
+        )
+
+    def python_codegen_namespace(self, target_prefix, exclude=()):
+        namespace = {}
+        for key, param in self.params.items():
+            if key not in exclude and self.is_python_codegen_param(param):
+                namespace[key] = TemplateArg(
+                    param,
+                    code=f'{target_prefix}.{key}',
+                )
+            else:
+                namespace[key] = param.template_arg
+        return namespace
 
     def evaluate(self, expr):
         return self.parent_flowgraph.evaluate(expr, self.namespace)

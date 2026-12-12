@@ -32,6 +32,7 @@ from gnuradio.filter import firdes
 from gnuradio.fft import window
 import sys
 import signal
+from types import SimpleNamespace
 
 ########################################################
 ##Prepare snippets
@@ -108,6 +109,7 @@ gr.io_signature.makev(${len(io_sigs)}, ${len(io_sigs)}, [${', '.join(size_strs)}
 
         self._lock = threading.RLock()
 % endif
+        self.all_params = {}
 ########################################################
 ##Create Parameters
 ##  Set the parameter to a property of self.

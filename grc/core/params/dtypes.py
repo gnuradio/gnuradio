@@ -15,7 +15,10 @@ from .. import Constants
 
 
 # Blacklist certain ids, its not complete, but should help
-ID_BLACKLIST = {'self', 'gnuradio'} | set(dir(builtins)) | set(keyword.kwlist)
+ID_BLACKLIST = (
+    {'self', 'gnuradio', 'blk_params', 'all_params'}
+    | set(dir(builtins)) | set(keyword.kwlist)
+)
 # Python >= 3.10 has soft keywords in a list, i.e. words that are reserved in
 # specific contexts, e.g. `match` isn't generally a keyword, but in `case` it is.
 ID_BLACKLIST |= set(getattr(keyword, 'softkwlist', set()))
