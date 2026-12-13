@@ -1,10 +1,19 @@
 id: blocks_correctiq_man
 label: IQ Correction Manual Offset
 category: '[Core]/IQ Correction'
+flags: [ python, cpp ]
 
 templates:
   imports: from gnuradio import blocks
   make: blocks.correctiq_man(${real}, ${imag})
+  callbacks:
+  - set_real(${real})
+  - set_imag(${imag})
+  
+cpp_templates:
+  includes: ['#include <gnuradio/blocks/correctiq_man.h>']
+  declarations: 'blocks::correctiq_man::sptr ${id};'
+  make: 'this->${id} = blocks::correctiq_man::make(${real}, ${imag});'
   callbacks:
   - set_real(${real})
   - set_imag(${imag})
