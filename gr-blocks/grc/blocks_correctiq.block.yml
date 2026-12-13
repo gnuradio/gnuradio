@@ -1,10 +1,16 @@
 id: blocks_correctiq
 label: Remove DC Spike
 category: '[Core]/IQ Correction'
+flags: [ python, cpp ]
 
 templates:
   imports: from gnuradio import blocks
   make: blocks.correctiq(${})
+  
+cpp_templates:
+  includes: ['#include <gnuradio/blocks/correctiq.h>']
+  declarations: 'blocks::correctiq::sptr ${id};'
+  make: 'this->${id} = blocks::correctiq::make();'
 
 inputs:
 -   domain: stream

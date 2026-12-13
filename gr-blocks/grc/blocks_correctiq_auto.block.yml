@@ -1,10 +1,19 @@
 id: blocks_correctiq_auto
 label: Remove DC Spike AutoSync
 category: '[Core]/IQ Correction'
+flags: [ python, cpp ]
 
 templates:
   imports: from gnuradio import blocks
   make: blocks.correctiq_auto(${samp_rate}, ${freq}, ${gain}, ${syncWindow})
+  callbacks:
+  - set_freq(${freq})
+  - set_gain(${gain})
+
+cpp_templates:
+  includes: ['#include <gnuradio/blocks/correctiq_auto.h>']
+  declarations: 'blocks::correctiq_auto::sptr ${id};'
+  make: 'this->${id} = blocks::correctiq_auto::make(${samp_rate}, ${freq}, ${gain}, ${syncWindow});'
   callbacks:
   - set_freq(${freq})
   - set_gain(${gain})
