@@ -36,6 +36,20 @@ class test_optfir(gr_unittest.TestCase):
             taps = optfir.high_pass(gain, FS, 5000, 6000, 0.1, 60)
             self.check_response(taps, gain, (0, 5000), [(6000, FS / 2)])
 
+    def test_002_complex_band_reject(self):
+        for gain in (0.5, 1.0, 2.0):
+            taps = optfir.complex_band_reject(gain, FS, 5000, 6000, 9000, 10000, 0.1, 60)
+            self.check_response(taps, gain, (6000, 9000),
+                                [(-FS / 2, 5000), (10000, FS / 2)])
+
+    def test_003_complex_band_reject_band_edge_order(self):
+        for edges, message in (((6000, 5000, 9000, 10000), "first pass band below stop band"),
+                               ((5000, 9000, 6000, 10000), "stop band corner frequencies"),
+                               ((5000, 6000, 6000, 10000), "stop band corner frequencies"),
+                               ((5000, 6000, 10000, 9000), "stop band below second pass band")):
+            with self.assertRaisesRegex(ValueError, message):
+                optfir.complex_band_reject(1.0, FS, *edges, 0.1, 60)
+
 
 if __name__ == '__main__':
     gr_unittest.run(test_optfir)
