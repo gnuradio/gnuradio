@@ -215,7 +215,7 @@ def high_pass(gain, Fs, freq1, freq2, passband_ripple_db, stopband_atten_db,
     """
     passband_dev = passband_ripple_to_dev(passband_ripple_db)
     stopband_dev = stopband_atten_to_dev(stopband_atten_db)
-    desired_ampls = (0, 1)
+    desired_ampls = (0, gain)
     (n, fo, ao, w) = remezord([freq1, freq2], desired_ampls,
                               [stopband_dev, passband_dev], Fs)
     if n == 0:
