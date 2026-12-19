@@ -69,6 +69,14 @@ class test_qtgui(gr_unittest.TestCase):
         self.qtsnk = qtgui.time_raster_sink_f(1024, 100, 100.5,
                                               [], [], "Test", 1, None)
 
+    def test11_vlen(self):
+        self.qtsnk = qtgui.time_raster_sink_f(1024, 100, 100,
+                                              [], [], "Test", 1, None, 100)
+
+    def test10_vlen(self):
+        self.qtsnk = qtgui.time_raster_sink_b(1024, 100, 100,
+                                              [], [], "Test", 1, None, 100)
+
     def test12(self):
         self.qtsnk = qtgui.histogram_sink_f(1024, 100, -1, 1, "Test", 1, None)
 
