@@ -35,6 +35,70 @@ namespace blocks {
 // old *** HEADING *** line length.
 constexpr unsigned int PRINT_LINE_LENGTH = 36;
 
+namespace {
+std::string sanitize_utf8(const std::string& s)
+{
+    std::string out;
+    out.reserve(s.size());
+
+    auto is_cont = [](unsigned char b) { return (b & 0xC0) == 0x80; };
+
+    for (size_t i = 0; i < s.size();) {
+        unsigned char c0 = static_cast<unsigned char>(s[i]);
+        if (c0 < 0x80) {
+            out.push_back(static_cast<char>(c0));
+            i += 1;
+        } else if (c0 >= 0xC2 && c0 <= 0xDF && i + 1 < s.size() &&
+                   is_cont(static_cast<unsigned char>(s[i + 1]))) {
+            out.append(s, i, 2);
+            i += 2;
+        } else if (c0 == 0xE0 && i + 2 < s.size() &&
+                   static_cast<unsigned char>(s[i + 1]) >= 0xA0 &&
+                   static_cast<unsigned char>(s[i + 1]) <= 0xBF &&
+                   is_cont(static_cast<unsigned char>(s[i + 2]))) {
+            out.append(s, i, 3);
+            i += 3;
+        } else if (((c0 >= 0xE1 && c0 <= 0xEC) || (c0 >= 0xEE && c0 <= 0xEF)) &&
+                   i + 2 < s.size() &&
+                   is_cont(static_cast<unsigned char>(s[i + 1])) &&
+                   is_cont(static_cast<unsigned char>(s[i + 2]))) {
+            out.append(s, i, 3);
+            i += 3;
+        } else if (c0 == 0xED && i + 2 < s.size() &&
+                   static_cast<unsigned char>(s[i + 1]) >= 0x80 &&
+                   static_cast<unsigned char>(s[i + 1]) <= 0x9F &&
+                   is_cont(static_cast<unsigned char>(s[i + 2]))) {
+            out.append(s, i, 3);
+            i += 3;
+        } else if (c0 == 0xF0 && i + 3 < s.size() &&
+                   static_cast<unsigned char>(s[i + 1]) >= 0x90 &&
+                   static_cast<unsigned char>(s[i + 1]) <= 0xBF &&
+                   is_cont(static_cast<unsigned char>(s[i + 2])) &&
+                   is_cont(static_cast<unsigned char>(s[i + 3]))) {
+            out.append(s, i, 4);
+            i += 4;
+        } else if (c0 >= 0xF1 && c0 <= 0xF3 && i + 3 < s.size() &&
+                   is_cont(static_cast<unsigned char>(s[i + 1])) &&
+                   is_cont(static_cast<unsigned char>(s[i + 2])) &&
+                   is_cont(static_cast<unsigned char>(s[i + 3]))) {
+            out.append(s, i, 4);
+            i += 4;
+        } else if (c0 == 0xF4 && i + 3 < s.size() &&
+                   static_cast<unsigned char>(s[i + 1]) >= 0x80 &&
+                   static_cast<unsigned char>(s[i + 1]) <= 0x8F &&
+                   is_cont(static_cast<unsigned char>(s[i + 2])) &&
+                   is_cont(static_cast<unsigned char>(s[i + 3]))) {
+            out.append(s, i, 4);
+            i += 4;
+        } else {
+            out.push_back('?');
+            i += 1;
+        }
+    }
+    return out;
+}
+} // namespace
+
 message_debug::sptr message_debug::make(bool en_uvec, spdlog::level::level_enum log_level)
 {
     return gnuradio::make_block_sptr<message_debug_impl>(en_uvec, log_level);
@@ -76,12 +140,12 @@ void message_debug_impl::log(const pmt::pmt_t& msg)
                                       output_length < length ? " …" : "");
         d_logger->log(d_level,
                       "PDU {:s}: {:10d} B [{}] ",
-                      pmt::write_string(meta),
+                      sanitize_utf8(pmt::write_string(meta)),
                       length,
                       datastring);
         return;
     }
-    d_logger->log(d_level, "Message: {}", pmt::write_string(msg));
+    d_logger->log(d_level, "Message: {}", sanitize_utf8(pmt::write_string(msg)));
 }
 void message_debug_impl::print(const pmt::pmt_t& msg)
 {
@@ -93,7 +157,7 @@ void message_debug_impl::print(const pmt::pmt_t& msg)
                    "{:s}\n",
                    " VERBOSE PDU DEBUG PRINT ",
                    PRINT_LINE_LENGTH,
-                   pmt::write_string(meta));
+                   sanitize_utf8(pmt::write_string(meta)));
 
         size_t len = pmt::blob_length(vector);
         if (d_en_uvec) {
@@ -119,7 +183,7 @@ void message_debug_impl::print(const pmt::pmt_t& msg)
                    "{:s}\n",
                    " MESSAGE DEBUG PRINT ",
                    PRINT_LINE_LENGTH,
-                   pmt::write_string(msg));
+                   sanitize_utf8(pmt::write_string(msg)));
     }
 
     fmt::print("{:*^{}}\n", "", PRINT_LINE_LENGTH);
