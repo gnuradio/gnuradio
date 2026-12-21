@@ -66,5 +66,40 @@ class qa_message_debug(gr_unittest.TestCase):
             no_msgs - 1)), new_msg, "failed to update string")
 
 
+    def test_002_utf8_sanitization(self):
+        msg_debug = blocks.message_debug()
+
+        valid_sym = pmt.intern("test_utf8_ok")
+        raw_invalid = b"bad\xc0\xaf\xed\xa0\x80\xf0\x9f\x80"
+        invalid_sym = pmt.intern(raw_invalid.decode("latin1"))
+
+        pdu_valid = pmt.cons(
+            pmt.dict_add(pmt.make_dict(), pmt.intern("tag"), valid_sym),
+            pmt.init_u8vector(4, [0x00, 0xFF, 0x80, 0xFE]),
+        )
+        pdu_invalid = pmt.cons(
+            pmt.dict_add(pmt.make_dict(), pmt.intern("tag"), invalid_sym),
+            pmt.init_u8vector(2, [0xC0, 0xAF]),
+        )
+
+        for port, payload in (
+            ("log", valid_sym),
+            ("log", invalid_sym),
+            ("print", valid_sym),
+            ("print", invalid_sym),
+            ("log", pdu_valid),
+            ("log", pdu_invalid),
+            ("print", pdu_valid),
+            ("print", pdu_invalid),
+        ):
+            msg_debug.to_basic_block()._post(pmt.intern(port), payload)
+
+        tb = gr.top_block()
+        tb.start()
+        time.sleep(0.1)
+        tb.stop()
+        tb.wait()
+
+
 if __name__ == '__main__':
     gr_unittest.run(qa_message_debug)
