@@ -4,6 +4,10 @@ c_compiler:
 - gcc
 c_compiler_version:
 - '15'
+c_stdlib:
+- sysroot
+c_stdlib_version:
+- '2.17'
 cdt_name:
 - conda
 channel_sources:
