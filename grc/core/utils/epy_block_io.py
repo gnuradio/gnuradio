@@ -31,8 +31,11 @@ def _ports(sigs, msgs):
     return ports
 
 
-def _find_block_class(source_code, cls):
+def _find_block_class(source_code, cls, file_path=None):
     ns = {}
+    if file_path:
+        # same value the code sees when the generated file is imported
+        ns['__file__'] = file_path
     try:
         exec(source_code, ns)
     except Exception as e:
@@ -43,7 +46,7 @@ def _find_block_class(source_code, cls):
     raise ValueError('No python block class found in code')
 
 
-def extract(cls):
+def extract(cls, file_path=None):
     try:
         from gnuradio import gr
         import pmt
@@ -51,7 +54,7 @@ def extract(cls):
         raise EnvironmentError("Can't import GNU Radio")
 
     if not inspect.isclass(cls):
-        cls = _find_block_class(cls, gr.gateway.gateway_block)
+        cls = _find_block_class(cls, gr.gateway.gateway_block, file_path)
 
     spec = inspect.getfullargspec(cls.__init__)
     init_args = spec.args[1:]

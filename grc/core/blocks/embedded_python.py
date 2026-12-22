@@ -5,6 +5,7 @@
 #
 
 
+import os
 from ast import literal_eval
 from textwrap import dedent
 
@@ -14,6 +15,7 @@ from ._flags import Flags
 
 from .. import utils
 from ..base import Element
+from ... import paths
 
 from ._build import build_params
 
@@ -96,12 +98,13 @@ class EPyBlock(Block):
         param_src = self.params['_source_code']
 
         src = param_src.get_value()
-        src_hash = hash((self.name, src))
+        file_path = self._generated_file_path()
+        src_hash = hash((self.name, src, file_path))
         if src_hash == self._epy_source_hash:
             return
 
         try:
-            blk_io = utils.epy_block_io.extract(src)
+            blk_io = utils.epy_block_io.extract(src, file_path)
 
         except Exception as e:
             self._epy_reload_error = ValueError(str(e))
@@ -139,6 +142,20 @@ class EPyBlock(Block):
         self._update_ports('out', self.sources, blk_io.sources, 'source')
 
         super(EPyBlock, self).rewrite()
+
+    def _generated_file_path(self):
+        """Path of the file this block's code is written to when the flowgraph
+        is generated, so __file__ is the same during validation. None if the
+        flowgraph has not been saved yet."""
+        flow_graph = self.parent_flowgraph
+        if not flow_graph.grc_file_path:
+            return None
+        if flow_graph.get_option('generate_options').startswith('hb'):
+            output_dir = paths.get_state_directory()
+        else:
+            output_dir = os.path.dirname(os.path.abspath(flow_graph.grc_file_path))
+        module_name = "{}_{}".format(flow_graph.get_option("id"), self.name)
+        return os.path.join(output_dir, module_name + ".py")
 
     def _update_params(self, params_in_src):
         param_factory = self.parent_platform.make_param
