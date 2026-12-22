@@ -1017,6 +1017,7 @@ class MainWindow(QMainWindow, base.Component):
                 self.tabWidget.setCurrentIndex(self.tabWidget.count() - 1)
                 self.currentFlowgraphScene.import_data(initial_state)
                 self.currentFlowgraphScene.filename = filename
+                self.currentFlowgraph.grc_file_path = filename
                 self.connect_fg_signals(self.currentFlowgraphScene)
                 self.currentFlowgraphScene.saved = True
                 self.currentFlowgraphScene.save_allowed = save_allowed
@@ -1079,6 +1080,7 @@ class MainWindow(QMainWindow, base.Component):
 
         if filename:
             self.currentFlowgraphScene.filename = filename
+            self.currentFlowgraph.grc_file_path = filename
             try:
                 self.platform.save_flow_graph(filename, self.currentFlowgraph)
             except IOError:
