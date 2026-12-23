@@ -57,6 +57,7 @@ public:
      * \param name title for the plot
      * \param nconnections number of streams connected
      * \param parent a QWidget parent object, if any
+     * \param vlen vector length of each input item (1 for a stream of samples)
      */
     static sptr make(double samp_rate,
                      double rows,
@@ -65,7 +66,8 @@ public:
                      const std::vector<float>& offset,
                      const std::string& name,
                      int nconnections = 1,
-                     QWidget* parent = NULL);
+                     QWidget* parent = NULL,
+                     unsigned int vlen = 1);
 
     virtual void exec() = 0;
     virtual QWidget* qwidget() = 0;

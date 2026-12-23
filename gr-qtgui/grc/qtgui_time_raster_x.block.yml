@@ -31,6 +31,11 @@ parameters:
     label: Num. Cols
     dtype: int
     default: 256
+-   id: vlen
+    label: Vector Length
+    dtype: int
+    default: '1'
+    hide: ${ ('all' if type.startswith('msg') else 'part') }
 -   id: x_label
     label: X-Axis Label
     dtype: string
@@ -240,8 +245,13 @@ parameters:
 inputs:
 -   domain: stream
     dtype: ${ type.t }
+    vlen: ${ vlen }
     multiplicity: ${ (0 if type.startswith('msg') else nconnections) }
     optional: ${ (True if type.startswith('msg') else False) }
+
+asserts:
+- ${ vlen >= 1 }
+- ${ vlen == 1 or vlen == ncols }
 
 templates:
     imports: |-
@@ -264,7 +274,8 @@ templates:
             ${offset},
             ${name},
             ${0 if type.startswith('msg') else nconnections},
-            None
+            None,
+            ${vlen}
         )
 
         self.${id}.set_update_time(${update_time})
