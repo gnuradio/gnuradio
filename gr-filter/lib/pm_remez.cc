@@ -79,7 +79,7 @@ constexpr double PI2 = 2 * PI;
  * double W[]        - Weight function on the dense grid [gridsize]
  *******************/
 
-static void create_dense_grid(unsigned int n_taps_half,
+static bool create_dense_grid(unsigned int n_taps_half,
                               int numtaps,
                               int numband,
                               const std::vector<double>& bands,
@@ -104,6 +104,10 @@ static void create_dense_grid(unsigned int n_taps_half,
         double lowf = (band == 0 ? grid0 : bands[2 * band]);
         double highf = bands[2 * band + 1];
         int k = (int)((highf - lowf) / delf + 0.5); /* .5 for rounding */
+        if (k < 1) {
+            /* band is too narrow to get any grid point */
+            return false;
+        }
         for (int i = 0; i < k; i++) {
             D[j] = des[2 * band] + i * (des[2 * band + 1] - des[2 * band]) / (k - 1);
             W[j] = weight[band];
@@ -122,6 +126,7 @@ static void create_dense_grid(unsigned int n_taps_half,
         (numtaps % 2)) {
         Grid[gridsize - 1] = 0.5 - delf;
     }
+    return true;
 }
 
 
@@ -565,7 +570,9 @@ static CPP20CONSTEXPR bool is_done(int n_taps_half,
  * OUTPUT:
  * -------
  * double h[]      - Impulse response of final filter [numtaps]
- * returns         - true on success, false on failure to converge
+ * returns         - 0 on success, -1 on failure to converge,
+ *                   -2/-3 on too few/too many extremals,
+ *                   -4 if a band is too narrow for the dense grid
  ********************/
 
 static int remez(std::vector<double>& h,
@@ -614,18 +621,20 @@ static int remez(std::vector<double>& h,
     /*
      * Create dense frequency grid
      */
-    create_dense_grid(n_extrema,
-                      numtaps,
-                      numband,
-                      bands,
-                      response,
-                      weight,
-                      gridsize,
-                      Grid,
-                      D,
-                      W,
-                      symmetry,
-                      griddensity);
+    if (!create_dense_grid(n_extrema,
+                           numtaps,
+                           numband,
+                           bands,
+                           response,
+                           weight,
+                           gridsize,
+                           Grid,
+                           D,
+                           W,
+                           symmetry,
+                           griddensity)) {
+        return -4;
+    }
     initial_guess(n_extrema, Ext, gridsize);
 
     /*
@@ -802,6 +811,11 @@ std::vector<double> pm_remez(int order,
 
     if (err == -3)
         punt("too many extremals -- cannot continue");
+
+    if (err == -4)
+        punt<std::invalid_argument>(
+            "a band is too narrow for the frequency grid; widen it or increase "
+            "grid_density");
 
     return std::vector<double>(&coeff[0], &coeff[numtaps]);
 }

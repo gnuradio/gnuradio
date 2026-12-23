@@ -186,6 +186,9 @@ class test_pm_remez(gr_unittest.TestCase):
         with self.assertRaises(ValueError):
             # bands, gains need to be of same length
             filter.pm_remez(200, [0, 0.1], [1, 2e-4, 2e-6], [1, 0.25], "bandpass")
+        with self.assertRaises(ValueError):
+            # a zero-width band gets no grid points (issue #8331)
+            filter.pm_remez(40, [0, 0, 1 / 6, 1], [0, 0, 1, 1], [1, 11.5], "bandpass")
 
 
 if __name__ == '__main__':
