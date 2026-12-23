@@ -18,6 +18,18 @@
 namespace gr {
 namespace digital {
 
+namespace {
+// The matched filter taps: the time-reversed conjugate of the sync word
+std::vector<gr_complex> matched_filter_taps(const std::vector<gr_complex>& symbols)
+{
+    std::vector<gr_complex> taps(symbols.rbegin(), symbols.rend());
+    for (auto& tap : taps) {
+        tap = std::conj(tap);
+    }
+    return taps;
+}
+} // namespace
+
 corr_est_cc::sptr corr_est_cc::make(const std::vector<gr_complex>& symbols,
                                     float sps,
                                     unsigned int mark_delay,
@@ -37,7 +49,7 @@ corr_est_cc_impl::corr_est_cc_impl(const std::vector<gr_complex>& symbols,
                  io_signature::make(1, 1, sizeof(gr_complex)),
                  io_signature::make(1, 2, sizeof(gr_complex))),
       d_src_id(pmt::intern(alias())),
-      d_symbols(symbols),
+      d_symbols(matched_filter_taps(symbols)),
       d_sps(sps),
       d_filter(1, symbols), // taps will be re-set later in the constructor.
       d_corr(s_nitems),
@@ -49,12 +61,6 @@ corr_est_cc_impl::corr_est_cc_impl(const std::vector<gr_complex>& symbols,
     // For the common case of not using the optional second output,
     // this ensures we optimally call the volk routines.
     set_max_noutput_items(s_nitems);
-
-    // Create time-reversed conjugate of symbols
-    for (size_t i = 0; i < d_symbols.size(); i++) {
-        d_symbols[i] = conj(d_symbols[i]);
-    }
-    std::reverse(d_symbols.begin(), d_symbols.end());
 
     set_mark_delay(mark_delay);
     set_threshold(threshold);
@@ -97,7 +103,7 @@ void corr_est_cc_impl::set_symbols(const std::vector<gr_complex>& symbols)
 {
     gr::thread::scoped_lock lock(d_setlock);
 
-    d_symbols = symbols;
+    d_symbols = matched_filter_taps(symbols);
 
     // Per comments in gr-filter/include/gnuradio/filter/fft_filter.h,
     // set the block output multiple to the FFT filter kernel's internal,
