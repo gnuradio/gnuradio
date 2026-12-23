@@ -5,8 +5,26 @@
 #
 
 
+import ast
+
 from ..utils import expr_utils
 from operator import methodcaller, attrgetter
+
+
+_WRAP_VLEN_NODES = (
+    ast.BinOp, ast.BoolOp, ast.Compare, ast.IfExp,
+    ast.UnaryOp, ast.Lambda, ast.NamedExpr,
+)
+
+
+def _format_vlen_expr(vlen):
+    """Wrap compound vlen expressions so size*vlen keeps intended precedence."""
+    expr = str(vlen).strip()
+    try:
+        node = ast.parse(expr, mode='eval').body
+    except SyntaxError:
+        return f'({expr})'
+    return f'({expr})' if isinstance(node, _WRAP_VLEN_NODES) else expr
 
 
 class FlowGraphProxy(object):  # TODO: move this in a refactored Generator
@@ -53,13 +71,15 @@ class FlowGraphProxy(object):  # TODO: move this in a refactored Generator
         """
         pads = self.get_pad_sources() if direction in ('sink', 'in') else \
             self.get_pad_sinks() if direction in ('source', 'out') else []
+        is_python = self.get_option('output_language') == 'python'
         ports = []
         for pad in pads:
             type_param = pad.params['type']
+            raw_vlen = pad.params['vlen'].get_value()
             master = {
                 'label': str(pad.params['label'].get_evaluated()),
                 'type': str(pad.params['type'].get_evaluated()),
-                'vlen': str(pad.params['vlen'].get_value()),
+                'vlen': _format_vlen_expr(raw_vlen) if is_python else str(raw_vlen),
                 'size': type_param.options.attributes[type_param.get_value()]['size'],
                 'cpp_size': type_param.options.attributes[type_param.get_value()]['cpp_size'],
                 'optional': bool(pad.params['optional'].get_evaluated()),
@@ -168,13 +188,15 @@ def get_hier_block_io(flow_graph, direction, domain=None):
     """
     pads = flow_graph.get_pad_sources() if direction in ('sink', 'in') else \
         flow_graph.get_pad_sinks() if direction in ('source', 'out') else []
+    is_python = flow_graph.get_option('output_language') == 'python'
     ports = []
     for pad in pads:
         type_param = pad.params['type']
+        raw_vlen = pad.params['vlen'].get_value()
         master = {
             'label': str(pad.params['label'].get_evaluated()),
             'type': str(pad.params['type'].get_evaluated()),
-            'vlen': str(pad.params['vlen'].get_value()),
+            'vlen': _format_vlen_expr(raw_vlen) if is_python else str(raw_vlen),
             'size': type_param.options.attributes[type_param.get_value()]['size'],
             'optional': bool(pad.params['optional'].get_evaluated()),
         }
