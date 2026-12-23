@@ -31,12 +31,12 @@ build:
 requirements:
   build:
     - {{ compiler('c') }}
+    - {{ stdlib('c') }}
     - {{ compiler('cxx') }}
     - cmake >=3.8
     - git
     - ninja
     - pkg-config  # [not win]
-    - sysroot_linux-64 2.17  # [linux64]
     - thrift-compiler
     # cross-compilation requirements
     - python                              # [build_platform != target_platform]
