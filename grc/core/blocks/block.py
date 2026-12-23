@@ -17,6 +17,8 @@ import typing
 
 from ._templates import MakoTemplates, no_quotes
 from ._flags import Flags
+from ..utils import expr_utils
+from .. import Messages
 
 from ..base import Element
 from ..utils.descriptors import lazy_property
@@ -436,6 +438,26 @@ class Block(Element):
         """
         value = self.params['value'].value
         self.cpp_templates = copy.copy(self.orig_cpp_templates)
+
+        # literal_eval cannot read expressions such as list comprehensions.
+        # For those that make a list, work from the list GRC evaluates.
+        try:
+            ast.literal_eval(value)
+        except (ValueError, SyntaxError):
+            evaluated_value = self.parent_flowgraph.evaluate(value)
+            if isinstance(evaluated_value, list):
+                flow_graph = self.parent_flowgraph
+                names = [block.name for block in
+                         flow_graph.get_parameters() + flow_graph.get_variables()]
+                # Another variable's name is valid C++, so keep the callback.
+                # Other expressions cannot update this variable at run time.
+                if value.strip() not in names:
+                    self.cpp_templates['callbacks'] = []
+                    if expr_utils.get_variable_dependencies(value, names):
+                        Messages.send_warning(
+                            f"C++: variable {self.name!r} is not recomputed when "
+                            "the variables it depends on change at run time.")
+                value = repr(evaluated_value)
 
         # Determine the lvalue type
         def get_type(element: str, vtype: typing.Optional[type] = None) -> str:
