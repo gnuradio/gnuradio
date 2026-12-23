@@ -44,6 +44,6 @@ templates:
     imports: from gnuradio import gr, blocks
     make: blocks.file_meta_source(${file}, ${repeat}, ${detached}, ${hdr_file})
     callbacks:
-    - open(${file}, ${repeat})
+    - open(${file}, ${hdr_file})
 
 file_format: 1
