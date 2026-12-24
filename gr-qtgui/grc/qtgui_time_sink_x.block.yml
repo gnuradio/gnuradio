@@ -1049,7 +1049,7 @@ templates:
 
 
         % if type.endswith('complex'):
-        for i in range(${2 if type.startswith('msg') else 2*int(nconnections)}):
+        for i in range(${2 if type.startswith('msg') else f'2*({nconnections})'}):
             if len(labels[i]) == 0:
                 if (i % 2 == 0):
                     self.${id}.set_line_label(i, "Re{{Data {0}}}".format(i/2))
@@ -1063,7 +1063,7 @@ templates:
             self.${id}.set_line_marker(i, markers[i])
             self.${id}.set_line_alpha(i, alphas[i])
         % else:
-        for i in range(${1 if type.startswith('msg') else int(nconnections)}):
+        for i in range(${1 if type.startswith('msg') else nconnections}):
             if len(labels[i]) == 0:
                 self.${id}.set_line_label(i, "Data {0}".format(i))
             else:
@@ -1132,7 +1132,7 @@ cpp_templates:
                 ${style6}, ${style7}, ${style8}, ${style9}, ${style10}};
 
         % if type.endswith('complex'):
-            for(int i=0; i <${2 if type == 'msg_complex' else 2*int(nconnections)}; i++) {
+            for(int i=0; i < ${2 if type == 'msg_complex' else f'2*({nconnections})'}; i++) {
                 if (sizeof(labels[i]) == 0) {
                     if (i % 2 == 0) 
                         ${id}->set_line_label(i, "Re Data " + std::to_string(i));
