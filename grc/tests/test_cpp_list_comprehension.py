@@ -23,7 +23,8 @@ def platform():
         version='0.0.0',
         install_prefix=gr.prefix())
     platform.build_library(
-        [path.normpath(path.join(path.dirname(__file__), '../blocks'))])
+        [path.normpath(path.join(path.dirname(__file__), folder))
+         for folder in ('../blocks', '../../gr-blocks/grc')])
     return platform
 
 
@@ -74,3 +75,32 @@ def test_warns_only_if_list_cannot_be_recomputed(
     monkeypatch.setattr(Messages, 'send_warning', warnings.append)
     generate(platform, tmp_path, [('vl', '4'), ('taps', value)])
     assert any('not recomputed' in text for text in warnings) == warns
+
+
+def test_vector_source_converts_variable(platform, tmp_path):
+    flow_graph = platform.make_flow_graph()
+    options = flow_graph.options_block
+    options.params['id'].set_value('top')
+    options.params['output_language'].set_value('cpp')
+    options.params['generate_options'].set_value('no_gui')
+
+    def add(key, name, **params):
+        block = flow_graph.new_block(key)
+        block.params['id'].set_value(name)
+        for param, value in params.items():
+            block.params[param].set_value(value)
+        return block
+
+    add('variable', 'taps', value='[float(x) for x in range(4)]')
+    source = add('blocks_vector_source_x', 'source',
+                 type='complex', vector='taps')
+    sink = add('blocks_null_sink', 'sink', type='complex')
+    flow_graph.rewrite()
+    flow_graph.connect(source.sources[0], sink.sinks[0])
+    flow_graph.rewrite()
+    flow_graph.validate()
+    assert flow_graph.is_valid(), flow_graph.get_error_messages()
+    platform.Generator(flow_graph, str(tmp_path)).write()
+    code = ''.join(f.read_text() for f in sorted(tmp_path.rglob('*pp')))
+    converted = 'std::vector<gr_complex>(taps.begin(), taps.end()), '
+    assert 'make(' + converted + 'true, 1, {})' in code

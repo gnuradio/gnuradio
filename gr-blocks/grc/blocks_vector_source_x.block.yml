@@ -10,6 +10,7 @@ parameters:
     option_attributes:
         fcn: [c, f, i, s, b]
         vec_type: [complex_vector, real_vector, int_vector, int_vector, int_vector]
+        cpp_type: [gr_complex, float, 'std::int32_t', 'std::int16_t', 'std::uint8_t']
     hide: part
 -   id: vector
     label: Vector
@@ -48,8 +49,8 @@ templates:
 cpp_templates:
     includes: ['#include <gnuradio/blocks/vector_source.h>']
     declarations: 'blocks::vector_source_${type.fcn}::sptr ${id};'
-    make: 'this->${id} = blocks::vector_source_${type.fcn}::make(${vector}, ${repeat}, ${vlen}, ${tags});'
+    make: "this->${id} = blocks::vector_source_${type.fcn}::make(${'std::vector<%s>(%s.begin(), %s.end())' % (type.cpp_type, vector, vector) if str(vector).isidentifier() else vector}, ${repeat}, ${vlen}, ${'{}' if str(tags) == '[]' else tags});"
     callbacks:
-    - set_data(${vector}, ${tags})
+    - "set_data(${'std::vector<%s>(%s.begin(), %s.end())' % (type.cpp_type, vector, vector) if str(vector).isidentifier() else vector}, ${'{}' if str(tags) == '[]' else tags})"
 
 file_format: 1
