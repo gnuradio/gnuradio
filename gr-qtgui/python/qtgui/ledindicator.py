@@ -179,7 +179,10 @@ class GrLEDIndicator(gr.sync_block, LabeledLEDIndicator):
 
     def msgHandler(self, msg):
         try:
-            new_val = pmt.to_python(pmt.cdr(msg))
+            # accept a plain PMT bool or int, or a pair with the value in its cdr
+            if pmt.is_pair(msg):
+                msg = pmt.cdr(msg)
+            new_val = pmt.to_python(msg)
 
             if type(new_val) is bool or type(new_val) == int:
                 if type(new_val) is bool:
