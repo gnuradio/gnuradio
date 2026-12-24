@@ -14,7 +14,7 @@
 /* BINDTOOL_GEN_AUTOMATIC(0)                                                       */
 /* BINDTOOL_USE_PYGCCXML(0)                                                        */
 /* BINDTOOL_HEADER_FILE(fft_v.h)                                        */
-/* BINDTOOL_HEADER_FILE_HASH(ef3398e963b1b296e309b81721bef8cb)                     */
+/* BINDTOOL_HEADER_FILE_HASH(c5cfe6bd2c500643f44aa09e106c1c3f)                     */
 /***********************************************************************************/
 
 #include <pybind11/complex.h>
@@ -38,11 +38,18 @@ void bind_fft_v_template(py::module& m, const char* classname)
                gr::block,
                gr::basic_block,
                std::shared_ptr<fft_v_blk>>(m, classname)
-        .def(py::init(&gr::fft::fft_v<T, forward>::make),
+        .def(py::init([](int fft_size,
+                         const std::vector<float>& window,
+                         bool shift,
+                         int nthreads,
+                         int input_size) {
+                 return fft_v_blk::make(fft_size, window, shift, nthreads, input_size);
+             }),
              py::arg("fft_size"),
              py::arg("window"),
              py::arg("shift") = false,
-             py::arg("nthreads") = 1)
+             py::arg("nthreads") = 1,
+             py::arg("input_size") = 0)
         .def("set_nthreads", &fft_v_blk::set_nthreads, py::arg("n"))
         .def("nthreads", &fft_v_blk::nthreads)
         .def("set_window", &fft_v_blk::set_window, py::arg("window"));
