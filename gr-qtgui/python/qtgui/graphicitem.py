@@ -40,8 +40,7 @@ class GrGraphicItem(gr.sync_block, QLabel):
         QLabel.__init__(self)
 
         if not os.path.isfile(image_file):
-            gr.log.error("ERROR: Unable to find file " + image_file)
-            sys.exit(1)
+            raise FileNotFoundError(f"Unable to find image file: {image_file}")
 
         try:
             self.pixmap = QPixmap(image_file)
