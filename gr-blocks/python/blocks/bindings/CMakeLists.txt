@@ -152,6 +152,7 @@ list(
     vco_f_python.cc
     vector_insert_python.cc
     vector_map_python.cc
+    vector_slice_python.cc
     vector_sink_python.cc
     vector_source_python.cc
     vector_to_stream_python.cc

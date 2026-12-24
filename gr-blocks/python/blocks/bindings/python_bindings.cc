@@ -162,6 +162,7 @@ void bind_vco_c(py::module&);
 void bind_vco_f(py::module&);
 void bind_vector_insert(py::module&);
 void bind_vector_map(py::module&);
+void bind_vector_slice(py::module&);
 void bind_vector_sink(py::module&);
 void bind_vector_source(py::module&);
 void bind_vector_to_stream(py::module&);
@@ -339,6 +340,7 @@ PYBIND11_MODULE(blocks_python, m)
     bind_vco_f(m);
     bind_vector_insert(m);
     bind_vector_map(m);
+    bind_vector_slice(m);
     bind_vector_sink(m);
     bind_vector_source(m);
     bind_vector_to_stream(m);

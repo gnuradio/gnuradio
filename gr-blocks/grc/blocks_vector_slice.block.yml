@@ -1,0 +1,59 @@
+id: blocks_vector_slice
+label: Vector Slice
+flags: [ python, cpp ]
+
+parameters:
+-   id: type
+    label: IO Type
+    dtype: enum
+    options: [complex, float, int, short, byte]
+    option_attributes:
+        size: [gr.sizeof_gr_complex, gr.sizeof_float, gr.sizeof_int, gr.sizeof_short,
+            gr.sizeof_char]
+    hide: part
+-   id: in_vlen
+    label: Input Vector Length
+    dtype: int
+    default: '4'
+-   id: out_vlen
+    label: Output Vector Length
+    dtype: int
+    default: '2'
+-   id: start
+    label: Start Index
+    dtype: int
+    default: '0'
+
+inputs:
+-   domain: stream
+    dtype: ${ type }
+    vlen: ${ in_vlen }
+
+outputs:
+-   domain: stream
+    dtype: ${ type }
+    vlen: ${ out_vlen }
+
+asserts:
+- ${ out_vlen >= 1 }
+- ${ out_vlen <= in_vlen }
+- ${ start >= 0 }
+- ${ start + out_vlen <= in_vlen }
+
+templates:
+    imports: from gnuradio import blocks
+    make: blocks.vector_slice(${type.size}, ${in_vlen}, ${out_vlen}, ${start})
+
+cpp_templates:
+    includes: ['#include <gnuradio/blocks/vector_slice.h>']
+    declarations: 'blocks::vector_slice::sptr ${id};'
+    make: 'this->${id} = blocks::vector_slice::make(${type.size}, ${in_vlen}, ${out_vlen}, ${start});'
+
+documentation: |-
+    Keeps a contiguous part of every input vector.
+
+    For every input vector of Input Vector Length items, the block outputs the Output Vector Length items starting at Start Index.
+
+    Example: with Input Vector Length 8, Output Vector Length 3 and Start Index 2, the input vector [a b c d e f g h] gives the output vector [c d e].
+
+file_format: 1
