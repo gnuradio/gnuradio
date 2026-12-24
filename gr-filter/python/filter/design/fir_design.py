@@ -417,7 +417,7 @@ def design_opt_hpf(fs, gain, mainwin):
     if(ret):
         try:
             taps = filter.optfir.high_pass(gain, fs, sb, pb,
-                                           atten, ripple)
+                                           ripple, atten)
         except ValueError as e:
             reply = QMessageBox.information(mainwin, "Invalid filter parameters",
                                             e.args[0], QMessageBox.StandardButton.Ok)

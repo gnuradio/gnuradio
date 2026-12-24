@@ -146,12 +146,12 @@ def complex_band_reject(gain, Fs, freq_pb1, freq_sb1, freq_sb2, freq_pb2,
         stopband_atten_db: Stop band attenuation in dB (should be large, >= 60)
         nextra_taps: Extra taps to use in the filter (default=2)
     """
-    if(freq_sb1 >= freq_pb1):
-        raise ValueError("band pass must have first stop band below pass band")
-    if(freq_pb1 >= freq_pb2):
-        raise ValueError("band pass corner frequencies must be ascending")
-    if(freq_pb2 >= freq_sb2):
-        raise ValueError("band pass must have pass band below second stop band")
+    if(freq_pb1 >= freq_sb1):
+        raise ValueError("band reject filter must have first pass band below stop band")
+    if(freq_sb1 >= freq_sb2):
+        raise ValueError("stop band corner frequencies must be ascending")
+    if(freq_sb2 >= freq_pb2):
+        raise ValueError("band reject filter must have stop band below second pass band")
 
     center_freq = (freq_sb2 + freq_sb1) / 2.0
     hp_pb = (freq_pb2 - center_freq) / 1.0
@@ -215,7 +215,7 @@ def high_pass(gain, Fs, freq1, freq2, passband_ripple_db, stopband_atten_db,
     """
     passband_dev = passband_ripple_to_dev(passband_ripple_db)
     stopband_dev = stopband_atten_to_dev(stopband_atten_db)
-    desired_ampls = (0, 1)
+    desired_ampls = (0, gain)
     (n, fo, ao, w) = remezord([freq1, freq2], desired_ampls,
                               [stopband_dev, passband_dev], Fs)
     if n == 0:
