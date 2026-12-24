@@ -48,16 +48,18 @@ public:
     void set_input(unsigned int which, buffer_reader_sptr reader);
     buffer_reader_sptr input(unsigned int which)
     {
-        if (which >= d_ninputs)
+        if (which >= d_ninputs) {
             throw std::invalid_argument("block_detail::input");
+        }
         return d_input[which];
     }
 
     void set_output(unsigned int which, buffer_sptr buffer);
     buffer_sptr output(unsigned int which)
     {
-        if (which >= d_noutputs)
+        if (which >= d_noutputs) {
             throw std::invalid_argument("block_detail::output");
+        }
         return d_output[which];
     }
 
@@ -225,10 +227,12 @@ public:
     void post_work_cleanup()
     {
         // Decrement active counts for all inputs and outputs
-        for (int i = 0; i < noutputs(); i++)
+        for (int i = 0; i < noutputs(); i++) {
             output(i)->decrement_active();
-        for (int i = 0; i < ninputs(); i++)
+        }
+        for (int i = 0; i < ninputs(); i++) {
             input(i)->buffer()->decrement_active();
+        }
     }
 
     bool threaded;                  // set if thread is currently running.

@@ -102,9 +102,9 @@ rt_status_t enable_realtime_scheduling(rt_sched_param p)
     param.sched_priority = pri;
     int result = pthread_setschedparam(pthread_self(), policy, &param);
     if (result != 0) {
-        if (result == EPERM) // N.B., return value, not errno
+        if (result == EPERM) { // N.B., return value, not errno
             return RT_NO_PRIVS;
-        else {
+        } else {
             gr::logger_ptr logger, debug_logger;
             gr::configure_default_loggers(logger, debug_logger, "realtime_impl");
             logger->error("pthread_setschedparam: failed to set real time priority: {:s}",

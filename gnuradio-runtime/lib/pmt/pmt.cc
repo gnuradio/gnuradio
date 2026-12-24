@@ -123,10 +123,12 @@ pmt_t from_bool(bool val) { return val ? PMT_T : PMT_F; }
 
 bool to_bool(pmt_t val)
 {
-    if (val == PMT_T)
+    if (val == PMT_T) {
         return true;
-    if (val == PMT_F)
+    }
+    if (val == PMT_F) {
         return false;
+    }
     throw wrong_type("pmt_to_bool", val);
 }
 
@@ -153,8 +155,9 @@ pmt_t string_to_symbol(std::string_view name)
 
     // Does a symbol with this name already exist?
     for (pmt_t sym = (*get_symbol_hash_table())[hash]; sym; sym = _symbol(sym)->next()) {
-        if (name == _symbol(sym)->name())
+        if (name == _symbol(sym)->name()) {
             return sym; // Yes.  Return it
+        }
     }
 
     // Lock the table on insert for thread safety:
@@ -163,8 +166,9 @@ pmt_t string_to_symbol(std::string_view name)
     // Re-do the search in case another thread inserted this symbol into the table
     // before we got the lock
     for (pmt_t sym = (*get_symbol_hash_table())[hash]; sym; sym = _symbol(sym)->next()) {
-        if (name == _symbol(sym)->name())
+        if (name == _symbol(sym)->name()) {
             return sym; // Yes.  Return it
+        }
     }
 
     // Nope.  Make a new one.
@@ -179,8 +183,9 @@ pmt_t intern(std::string_view name) { return string_to_symbol(name); }
 
 const std::string symbol_to_string(const pmt_t& sym)
 {
-    if (!sym->is_symbol())
+    if (!sym->is_symbol()) {
         throw wrong_type("pmt_symbol_to_string", sym);
+    }
 
     return _symbol(sym)->name();
 }
@@ -206,8 +211,9 @@ pmt_t from_long(long x) { return pmt_t(new pmt_integer(x)); }
 long to_long(pmt_t x)
 {
     pmt_integer* i = dynamic_cast<pmt_integer*>(x.get());
-    if (i)
+    if (i) {
         return i->value();
+    }
 
     throw wrong_type("pmt_to_long", x);
 }
@@ -225,12 +231,14 @@ pmt_t from_uint64(uint64_t x) { return pmt_t(new pmt_uint64(x)); }
 
 uint64_t to_uint64(pmt_t x)
 {
-    if (x->is_uint64())
+    if (x->is_uint64()) {
         return _uint64(x)->value();
+    }
     if (x->is_integer()) {
         long tmp = _integer(x)->value();
-        if (tmp >= 0)
+        if (tmp >= 0) {
             return (uint64_t)tmp;
+        }
     }
 
     throw wrong_type("pmt_to_uint64", x);
@@ -250,10 +258,12 @@ pmt_t from_float(float x) { return pmt_t(new pmt_real(x)); }
 
 double to_double(pmt_t x)
 {
-    if (x->is_real())
+    if (x->is_real()) {
         return _real(x)->value();
-    if (x->is_integer())
+    }
+    if (x->is_integer()) {
         return _integer(x)->value();
+    }
 
     throw wrong_type("pmt_to_double", x);
 }
@@ -286,12 +296,15 @@ pmt_t from_complex(const std::complex<double>& z) { return pmt_t(new pmt_complex
 
 std::complex<double> to_complex(pmt_t x)
 {
-    if (x->is_complex())
+    if (x->is_complex()) {
         return _complex(x)->value();
-    if (x->is_real())
+    }
+    if (x->is_real()) {
         return _real(x)->value();
-    if (x->is_integer())
+    }
+    if (x->is_integer()) {
         return _integer(x)->value();
+    }
 
     throw wrong_type("pmt_to_complex", x);
 }
@@ -311,8 +324,9 @@ pmt_t cons(const pmt_t& x, const pmt_t& y) { return pmt_t(new pmt_pair(x, y)); }
 pmt_t car(const pmt_t& pair)
 {
     pmt_pair* p = dynamic_cast<pmt_pair*>(pair.get());
-    if (p)
+    if (p) {
         return p->car();
+    }
 
     throw wrong_type("pmt_car", pair);
 }
@@ -320,26 +334,29 @@ pmt_t car(const pmt_t& pair)
 pmt_t cdr(const pmt_t& pair)
 {
     pmt_pair* p = dynamic_cast<pmt_pair*>(pair.get());
-    if (p)
+    if (p) {
         return p->cdr();
+    }
 
     throw wrong_type("pmt_cdr", pair);
 }
 
 void set_car(pmt_t pair, pmt_t obj)
 {
-    if (pair->is_pair())
+    if (pair->is_pair()) {
         _pair(pair)->set_car(obj);
-    else
+    } else {
         throw wrong_type("pmt_set_car", pair);
+    }
 }
 
 void set_cdr(pmt_t pair, pmt_t obj)
 {
-    if (pair->is_pair())
+    if (pair->is_pair()) {
         _pair(pair)->set_cdr(obj);
-    else
+    } else {
         throw wrong_type("pmt_set_cdr", pair);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////
@@ -348,28 +365,32 @@ void set_cdr(pmt_t pair, pmt_t obj)
 
 pmt_vector::pmt_vector(size_t len, pmt_t fill) : d_v(len)
 {
-    for (size_t i = 0; i < len; i++)
+    for (size_t i = 0; i < len; i++) {
         d_v[i] = fill;
+    }
 }
 
 pmt_t pmt_vector::ref(size_t k) const
 {
-    if (k >= length())
+    if (k >= length()) {
         throw out_of_range("pmt_vector_ref", from_long(k));
+    }
     return d_v[k];
 }
 
 void pmt_vector::set(size_t k, pmt_t obj)
 {
-    if (k >= length())
+    if (k >= length()) {
         throw out_of_range("pmt_vector_set", from_long(k));
+    }
     d_v[k] = obj;
 }
 
 void pmt_vector::fill(pmt_t obj)
 {
-    for (size_t i = 0; i < length(); i++)
+    for (size_t i = 0; i < length(); i++) {
         d_v[i] = obj;
+    }
 }
 
 bool is_vector(pmt_t obj) { return obj->is_vector(); }
@@ -378,22 +399,25 @@ pmt_t make_vector(size_t k, pmt_t fill) { return pmt_t(new pmt_vector(k, fill));
 
 pmt_t vector_ref(pmt_t vector, size_t k)
 {
-    if (!vector->is_vector())
+    if (!vector->is_vector()) {
         throw wrong_type("pmt_vector_ref", vector);
+    }
     return _vector(vector)->ref(k);
 }
 
 void vector_set(pmt_t vector, size_t k, pmt_t obj)
 {
-    if (!vector->is_vector())
+    if (!vector->is_vector()) {
         throw wrong_type("pmt_vector_set", vector);
+    }
     _vector(vector)->set(k, obj);
 }
 
 void vector_fill(pmt_t vector, pmt_t obj)
 {
-    if (!vector->is_vector())
+    if (!vector->is_vector()) {
         throw wrong_type("pmt_vector_set", vector);
+    }
     _vector(vector)->fill(obj);
 }
 
@@ -405,8 +429,9 @@ pmt_tuple::pmt_tuple(size_t len) : d_v(len) {}
 
 pmt_t pmt_tuple::ref(size_t k) const
 {
-    if (k >= length())
+    if (k >= length()) {
         throw out_of_range("pmt_tuple_ref", from_long(k));
+    }
     return d_v[k];
 }
 
@@ -414,8 +439,9 @@ bool is_tuple(pmt_t obj) { return obj->is_tuple(); }
 
 pmt_t tuple_ref(const pmt_t& tuple, size_t k)
 {
-    if (!tuple->is_tuple())
+    if (!tuple->is_tuple()) {
         throw wrong_type("pmt_tuple_ref", tuple);
+    }
     return _tuple(tuple)->ref(k);
 }
 
@@ -577,16 +603,18 @@ pmt_t make_tuple(const pmt_t& e0,
 
 pmt_t to_tuple(const pmt_t& x)
 {
-    if (x->is_tuple()) // already one
+    if (x->is_tuple()) { // already one
         return x;
+    }
 
     size_t len = length(x);
     pmt_tuple* t = new pmt_tuple(len);
     pmt_t r = pmt_t(t);
 
     if (x->is_vector()) {
-        for (size_t i = 0; i < len; i++)
+        for (size_t i = 0; i < len; i++) {
             t->_set(i, _vector(x)->ref(i));
+        }
         return r;
     }
 
@@ -611,22 +639,25 @@ bool is_uniform_vector(pmt_t x) { return x->is_uniform_vector(); }
 
 size_t uniform_vector_itemsize(pmt_t vector)
 {
-    if (!vector->is_uniform_vector())
+    if (!vector->is_uniform_vector()) {
         throw wrong_type("pmt_uniform_vector_itemsize", vector);
+    }
     return _uniform_vector(vector)->itemsize();
 }
 
 const void* uniform_vector_elements(pmt_t vector, size_t& len)
 {
-    if (!vector->is_uniform_vector())
+    if (!vector->is_uniform_vector()) {
         throw wrong_type("pmt_uniform_vector_elements", vector);
+    }
     return _uniform_vector(vector)->uniform_elements(len);
 }
 
 void* uniform_vector_writable_elements(pmt_t vector, size_t& len)
 {
-    if (!vector->is_uniform_vector())
+    if (!vector->is_uniform_vector()) {
         throw wrong_type("pmt_uniform_vector_writable_elements", vector);
+    }
     return _uniform_vector(vector)->uniform_writable_elements(len);
 }
 
@@ -652,21 +683,25 @@ pmt_t make_dict() { return PMT_NIL; }
 pmt_t dcons(const pmt_t& x, const pmt_t& y)
 {
     // require arguments to be a PMT pair and PMT dictionary respectively
-    if (!is_pair(x))
+    if (!is_pair(x)) {
         throw wrong_type("pmt_dcons: not a pair", x);
-    if (!is_dict(y))
+    }
+    if (!is_dict(y)) {
         throw wrong_type("pmt_dcons: not a dict", y);
+    }
 
     return pmt_t(new pmt_dict(x, y));
 }
 
 pmt_t dict_add(const pmt_t& dict, const pmt_t& key, const pmt_t& value)
 {
-    if (is_null(dict))
+    if (is_null(dict)) {
         return acons(key, value, PMT_NIL);
+    }
 
-    if (dict_has_key(dict, key))
+    if (dict_has_key(dict, key)) {
         return acons(key, value, dict_delete(dict, key));
+    }
 
     return acons(key, value, dict);
 }
@@ -685,11 +720,13 @@ pmt_t dict_update(const pmt_t& dict1, const pmt_t& dict2)
 
 pmt_t dict_delete(const pmt_t& dict, const pmt_t& key)
 {
-    if (is_null(dict))
+    if (is_null(dict)) {
         return dict;
+    }
 
-    if (eqv(caar(dict), key))
+    if (eqv(caar(dict), key)) {
         return cdr(dict);
+    }
 
     return dcons(car(dict), dict_delete(cdr(dict), key));
 }
@@ -697,10 +734,11 @@ pmt_t dict_delete(const pmt_t& dict, const pmt_t& key)
 pmt_t dict_ref(const pmt_t& dict, const pmt_t& key, const pmt_t& not_found)
 {
     pmt_t p = assv(key, dict); // look for (key . value) pair
-    if (is_pair(p))
+    if (is_pair(p)) {
         return cdr(p);
-    else
+    } else {
         return not_found;
+    }
 }
 
 bool dict_has_key(const pmt_t& dict, const pmt_t& key)
@@ -710,24 +748,27 @@ bool dict_has_key(const pmt_t& dict, const pmt_t& key)
 
 pmt_t dict_items(pmt_t dict)
 {
-    if (!is_dict(dict))
+    if (!is_dict(dict)) {
         throw wrong_type("pmt_dict_values", dict);
+    }
 
     return dict; // equivalent to dict in the a-list case
 }
 
 pmt_t dict_keys(pmt_t dict)
 {
-    if (!is_dict(dict))
+    if (!is_dict(dict)) {
         throw wrong_type("pmt_dict_keys", dict);
+    }
 
     return map(car, dict);
 }
 
 pmt_t dict_values(pmt_t dict)
 {
-    if (!is_dict(dict))
+    if (!is_dict(dict)) {
         throw wrong_type("pmt_dict_keys", dict);
+    }
 
     return map(cdr, dict);
 }
@@ -744,15 +785,17 @@ pmt_t make_any(const std::any& any) { return pmt_t(new pmt_any(any)); }
 
 std::any any_ref(pmt_t obj)
 {
-    if (!obj->is_any())
+    if (!obj->is_any()) {
         throw wrong_type("pmt_any_ref", obj);
+    }
     return _any(obj)->ref();
 }
 
 void any_set(pmt_t obj, const std::any& any)
 {
-    if (!obj->is_any())
+    if (!obj->is_any()) {
         throw wrong_type("pmt_any_set", obj);
+    }
     _any(obj)->set(any);
 }
 
@@ -762,8 +805,9 @@ void any_set(pmt_t obj, const std::any& any)
 
 bool is_msg_accepter(const pmt_t& obj)
 {
-    if (!is_any(obj))
+    if (!is_any(obj)) {
         return false;
+    }
 
     std::any r = any_ref(obj);
     return std::any_cast<gr::messages::msg_accepter_sptr>(&r) != 0;
@@ -821,41 +865,51 @@ bool eq(const pmt_t& x, const pmt_t& y) { return x == y; }
 
 bool eqv(const pmt_t& x, const pmt_t& y)
 {
-    if (x == y)
+    if (x == y) {
         return true;
+    }
 
-    if (x->is_integer() && y->is_integer())
+    if (x->is_integer() && y->is_integer()) {
         return _integer(x)->value() == _integer(y)->value();
+    }
 
-    if (x->is_uint64() && y->is_uint64())
+    if (x->is_uint64() && y->is_uint64()) {
         return _uint64(x)->value() == _uint64(y)->value();
+    }
 
-    if (x->is_real() && y->is_real())
+    if (x->is_real() && y->is_real()) {
         return _real(x)->value() == _real(y)->value();
+    }
 
-    if (x->is_complex() && y->is_complex())
+    if (x->is_complex() && y->is_complex()) {
         return _complex(x)->value() == _complex(y)->value();
+    }
 
     return false;
 }
 
 bool equal(const pmt_t& x, const pmt_t& y)
 {
-    if (eqv(x, y))
+    if (eqv(x, y)) {
         return true;
+    }
 
-    if (x->is_pair() && y->is_pair())
+    if (x->is_pair() && y->is_pair()) {
         return equal(car(x), car(y)) && equal(cdr(x), cdr(y));
+    }
 
     if (x->is_vector() && y->is_vector()) {
         pmt_vector* xv = _vector(x);
         pmt_vector* yv = _vector(y);
-        if (xv->length() != yv->length())
+        if (xv->length() != yv->length()) {
             return false;
+        }
 
-        for (unsigned i = 0; i < xv->length(); i++)
-            if (!equal(xv->_ref(i), yv->_ref(i)))
+        for (unsigned i = 0; i < xv->length(); i++) {
+            if (!equal(xv->_ref(i), yv->_ref(i))) {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -863,12 +917,15 @@ bool equal(const pmt_t& x, const pmt_t& y)
     if (x->is_tuple() && y->is_tuple()) {
         pmt_tuple* xv = _tuple(x);
         pmt_tuple* yv = _tuple(y);
-        if (xv->length() != yv->length())
+        if (xv->length() != yv->length()) {
             return false;
+        }
 
-        for (unsigned i = 0; i < xv->length(); i++)
-            if (!equal(xv->_ref(i), yv->_ref(i)))
+        for (unsigned i = 0; i < xv->length(); i++) {
+            if (!equal(xv->_ref(i), yv->_ref(i))) {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -876,14 +933,16 @@ bool equal(const pmt_t& x, const pmt_t& y)
     if (x->is_uniform_vector() && y->is_uniform_vector()) {
         pmt_uniform_vector* xv = _uniform_vector(x);
         pmt_uniform_vector* yv = _uniform_vector(y);
-        if (xv->length() != yv->length())
+        if (xv->length() != yv->length()) {
             return false;
+        }
 
         size_t len_x, len_y;
         const void* x_m = xv->uniform_elements(len_x);
         const void* y_m = yv->uniform_elements(len_y);
-        if ((len_x == 0) || (memcmp(x_m, y_m, len_x) == 0))
+        if ((len_x == 0) || (memcmp(x_m, y_m, len_x) == 0)) {
             return true;
+        }
 
         return false;
     }
@@ -895,17 +954,21 @@ bool equal(const pmt_t& x, const pmt_t& y)
 
 size_t length(const pmt_t& x)
 {
-    if (x->is_vector())
+    if (x->is_vector()) {
         return _vector(x)->length();
+    }
 
-    if (x->is_uniform_vector())
+    if (x->is_uniform_vector()) {
         return _uniform_vector(x)->length();
+    }
 
-    if (x->is_tuple())
+    if (x->is_tuple()) {
         return _tuple(x)->length();
+    }
 
-    if (x->is_null())
+    if (x->is_null()) {
         return 0;
+    }
 
     // also returns correct result for dictionaries
     if (x->is_pair()) {
@@ -915,8 +978,9 @@ size_t length(const pmt_t& x)
             length++;
             it = cdr(it);
         }
-        if (is_null(it))
+        if (is_null(it)) {
             return length;
+        }
 
         // not a proper list
         throw wrong_type("pmt_length", x);
@@ -929,11 +993,13 @@ pmt_t assq(pmt_t obj, pmt_t alist)
 {
     while (is_pair(alist)) {
         pmt_t p = car(alist);
-        if (!is_pair(p)) // malformed alist
+        if (!is_pair(p)) { // malformed alist
             return PMT_F;
+        }
 
-        if (eq(obj, car(p)))
+        if (eq(obj, car(p))) {
             return p;
+        }
 
         alist = cdr(alist);
     }
@@ -944,11 +1010,13 @@ pmt_t assv(pmt_t obj, pmt_t alist)
 {
     while (is_pair(alist)) {
         pmt_t p = car(alist);
-        if (!is_pair(p)) // malformed alist
+        if (!is_pair(p)) { // malformed alist
             return PMT_F;
+        }
 
-        if (eqv(obj, car(p)))
+        if (eqv(obj, car(p))) {
             return p;
+        }
 
         alist = cdr(alist);
     }
@@ -960,11 +1028,13 @@ pmt_t assoc(pmt_t obj, pmt_t alist)
 {
     while (is_pair(alist)) {
         pmt_t p = car(alist);
-        if (!is_pair(p)) // malformed alist
+        if (!is_pair(p)) { // malformed alist
             return PMT_F;
+        }
 
-        if (equal(obj, car(p)))
+        if (equal(obj, car(p))) {
             return p;
+        }
 
         alist = cdr(alist);
     }
@@ -999,10 +1069,11 @@ pmt_t reverse(pmt_t listx)
             list = cdr(list);
         }
     }
-    if (is_null(list))
+    if (is_null(list)) {
         return r;
-    else
+    } else {
         throw wrong_type("pmt_reverse", listx);
+    }
 }
 
 pmt_t reverse_x(pmt_t list)
@@ -1014,16 +1085,18 @@ pmt_t reverse_x(pmt_t list)
 pmt_t nth(size_t n, pmt_t list)
 {
     pmt_t t = nthcdr(n, list);
-    if (is_pair(t))
+    if (is_pair(t)) {
         return car(t);
-    else
+    } else {
         return PMT_NIL;
+    }
 }
 
 pmt_t nthcdr(size_t n, pmt_t list)
 {
-    if (!(is_pair(list) || is_null(list)))
+    if (!(is_pair(list) || is_null(list))) {
         throw wrong_type("pmt_nthcdr", list);
+    }
 
     while (n > 0) {
         if (is_pair(list)) {
@@ -1031,10 +1104,11 @@ pmt_t nthcdr(size_t n, pmt_t list)
             n--;
             continue;
         }
-        if (is_null(list))
+        if (is_null(list)) {
             return PMT_NIL;
-        else
+        } else {
             throw wrong_type("pmt_nthcdr: not a LIST", list);
+        }
     }
     return list;
 }
@@ -1042,8 +1116,9 @@ pmt_t nthcdr(size_t n, pmt_t list)
 pmt_t memq(pmt_t obj, pmt_t list)
 {
     while (is_pair(list)) {
-        if (eq(obj, car(list)))
+        if (eq(obj, car(list))) {
             return list;
+        }
         list = cdr(list);
     }
     return PMT_F;
@@ -1052,8 +1127,9 @@ pmt_t memq(pmt_t obj, pmt_t list)
 pmt_t memv(pmt_t obj, pmt_t list)
 {
     while (is_pair(list)) {
-        if (eqv(obj, car(list)))
+        if (eqv(obj, car(list))) {
             return list;
+        }
         list = cdr(list);
     }
     return PMT_F;
@@ -1062,8 +1138,9 @@ pmt_t memv(pmt_t obj, pmt_t list)
 pmt_t member(pmt_t obj, pmt_t list)
 {
     while (is_pair(list)) {
-        if (equal(obj, car(list)))
+        if (equal(obj, car(list))) {
             return list;
+        }
         list = cdr(list);
     }
     return PMT_F;
@@ -1073,8 +1150,9 @@ bool subsetp(pmt_t list1, pmt_t list2)
 {
     while (is_pair(list1)) {
         pmt_t p = car(list1);
-        if (is_false(memv(p, list2)))
+        if (is_false(memv(p, list2))) {
             return false;
+        }
         list1 = cdr(list1);
     }
     return true;
@@ -1135,12 +1213,14 @@ bool list_has(pmt_t list, const pmt_t& item)
     if (is_pair(list)) {
         pmt_t left = car(list);
         pmt_t right = cdr(list);
-        if (equal(left, item))
+        if (equal(left, item)) {
             return true;
+        }
         return list_has(right, item);
     } else {
-        if (is_null(list))
+        if (is_null(list)) {
             return false;
+        }
         throw std::runtime_error("list contains invalid format!");
     }
 }

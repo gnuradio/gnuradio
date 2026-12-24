@@ -41,8 +41,9 @@ struct GR_RUNTIME_API rt_sched_param {
 
     rt_sched_param(int priority_, rt_sched_policy policy_ = RT_SCHED_RR)
     {
-        if (priority_ < s_rt_priority_min || priority_ > s_rt_priority_max)
+        if (priority_ < s_rt_priority_min || priority_ > s_rt_priority_max) {
             throw std::invalid_argument("rt_sched_param: priority out of range");
+        }
 
         priority = priority_;
         policy = policy_;

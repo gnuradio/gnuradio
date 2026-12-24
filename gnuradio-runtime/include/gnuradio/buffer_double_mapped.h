@@ -66,8 +66,9 @@ protected:
     {
         unsigned s = a + b;
 
-        if (s >= d_bufsize)
+        if (s >= d_bufsize) {
             s -= d_bufsize;
+        }
 
         assert(s < d_bufsize);
         return s;
@@ -77,8 +78,9 @@ protected:
     {
         int s = a - b;
 
-        if (s < 0)
+        if (s < 0) {
             s += d_bufsize;
+        }
 
         assert((unsigned)s < d_bufsize);
         return s;

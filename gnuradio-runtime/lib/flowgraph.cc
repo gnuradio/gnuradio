@@ -111,10 +111,11 @@ void flowgraph::check_valid_port(gr::io_signature::sptr sig, int port)
     int max = sig->max_streams();
     if (max != io_signature::IO_INFINITE && port >= max) {
         msg << "port number " << port << " exceeds max of ";
-        if (max == 0)
+        if (max == 0) {
             msg << "(none)";
-        else
+        } else {
             msg << max - 1;
+        }
         throw std::invalid_argument(msg.str());
     }
 }
@@ -129,8 +130,9 @@ void flowgraph::check_valid_port(const msg_endpoint& e)
         d_logger->warn("Could not find port {} in:", pmt::write_string(e.port()));
         for (gr::basic_block::msg_queue_map_t::const_iterator it = msg_map.begin();
              it != msg_map.end();
-             ++it)
+             ++it) {
             d_logger->warn("  {}", pmt::write_string(it->first));
+        }
         throw std::invalid_argument("invalid msg port in connect() or disconnect()");
     }
 }
@@ -138,12 +140,13 @@ void flowgraph::check_valid_port(const msg_endpoint& e)
 void flowgraph::check_dst_not_used(const endpoint& dst)
 {
     // A destination is in use if it is already on the edge list
-    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++)
+    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++) {
         if (p->dst() == dst) {
             std::stringstream msg;
             msg << "destination already in use by edge " << (*p);
             throw std::invalid_argument(msg.str());
         }
+    }
 }
 
 void flowgraph::check_type_match(const endpoint& src, const endpoint& dst)
@@ -187,10 +190,11 @@ std::vector<int> flowgraph::calc_used_ports(basic_block_sptr block, bool check_i
     // Collect all seen ports
     edge_vector_t edges = calc_connections(block, check_inputs);
     for (edge_viter_t p = edges.begin(); p != edges.end(); p++) {
-        if (check_inputs == true)
+        if (check_inputs == true) {
             tmp.push_back(p->dst().port());
-        else
+        } else {
             tmp.push_back(p->src().port());
+        }
     }
 
     return unique_vector<int>(tmp);
@@ -202,11 +206,13 @@ edge_vector_t flowgraph::calc_connections(basic_block_sptr block, bool check_inp
 
     for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++) {
         if (check_inputs) {
-            if (p->dst().block() == block)
+            if (p->dst().block() == block) {
                 result.push_back(*p);
+            }
         } else {
-            if (p->src().block() == block)
+            if (p->src().block() == block) {
                 result.push_back(*p);
+            }
         }
     }
 
@@ -226,8 +232,9 @@ void flowgraph::check_contiguity(basic_block_sptr block,
     int min_ports = sig->min_streams();
     int max_ports = sig->max_streams();
 
-    if (nports == 0 && min_ports == 0)
+    if (nports == 0 && min_ports == 0) {
         return;
+    }
 
     if (nports < min_ports) {
         msg << block << ": insufficient connected "
@@ -258,9 +265,11 @@ basic_block_vector_t flowgraph::calc_downstream_blocks(basic_block_sptr block, i
 {
     basic_block_vector_t tmp;
 
-    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++)
-        if (p->src() == endpoint(block, port))
+    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++) {
+        if (p->src() == endpoint(block, port)) {
             tmp.push_back(p->dst().block());
+        }
+    }
 
     return unique_vector<basic_block_sptr>(tmp);
 }
@@ -269,9 +278,11 @@ basic_block_vector_t flowgraph::calc_downstream_blocks(basic_block_sptr block)
 {
     basic_block_vector_t tmp;
 
-    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++)
-        if (p->src().block() == block)
+    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++) {
+        if (p->src().block() == block) {
             tmp.push_back(p->dst().block());
+        }
+    }
 
     return unique_vector<basic_block_sptr>(tmp);
 }
@@ -280,9 +291,11 @@ edge_vector_t flowgraph::calc_upstream_edges(basic_block_sptr block)
 {
     edge_vector_t result;
 
-    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++)
-        if (p->dst().block() == block)
+    for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++) {
+        if (p->dst().block() == block) {
             result.push_back(*p);
+        }
+    }
 
     return result; // Assume no duplicates
 }
@@ -319,8 +332,9 @@ std::vector<basic_block_vector_t> flowgraph::partition()
         assert(graph.size());
         result.push_back(topological_sort(graph));
 
-        for (basic_block_viter_t p = graph.begin(); p != graph.end(); p++)
+        for (basic_block_viter_t p = graph.begin(); p != graph.end(); p++) {
             blocks.erase(find(blocks.begin(), blocks.end(), *p));
+        }
     }
 
     return result;
@@ -332,16 +346,19 @@ basic_block_vector_t flowgraph::calc_reachable_blocks(basic_block_sptr block,
     basic_block_vector_t result;
 
     // Mark all blocks as unvisited
-    for (basic_block_viter_t p = blocks.begin(); p != blocks.end(); p++)
+    for (basic_block_viter_t p = blocks.begin(); p != blocks.end(); p++) {
         (*p)->set_color(basic_block::WHITE);
+    }
 
     // Recursively mark all reachable blocks
     reachable_dfs_visit(block, blocks);
 
     // Collect all the blocks that have been visited
-    for (basic_block_viter_t p = blocks.begin(); p != blocks.end(); p++)
-        if ((*p)->color() == basic_block::BLACK)
+    for (basic_block_viter_t p = blocks.begin(); p != blocks.end(); p++) {
+        if ((*p)->color() == basic_block::BLACK) {
             result.push_back(*p);
+        }
+    }
 
     return result;
 }
@@ -355,9 +372,11 @@ void flowgraph::reachable_dfs_visit(basic_block_sptr block, basic_block_vector_t
     // Recurse into adjacent vertices
     basic_block_vector_t adjacent = calc_adjacent_blocks(block, blocks);
 
-    for (basic_block_viter_t p = adjacent.begin(); p != adjacent.end(); p++)
-        if ((*p)->color() == basic_block::WHITE)
+    for (basic_block_viter_t p = adjacent.begin(); p != adjacent.end(); p++) {
+        if ((*p)->color() == basic_block::WHITE) {
             reachable_dfs_visit(*p, blocks);
+        }
+    }
 }
 
 // Return a list of block adjacent to a given block along any edge
@@ -368,10 +387,12 @@ basic_block_vector_t flowgraph::calc_adjacent_blocks(basic_block_sptr block,
 
     // Find any blocks that are inputs or outputs
     for (edge_viter_t p = d_edges.begin(); p != d_edges.end(); p++) {
-        if (p->src().block() == block)
+        if (p->src().block() == block) {
             tmp.push_back(p->dst().block());
-        if (p->dst().block() == block)
+        }
+        if (p->dst().block() == block) {
             tmp.push_back(p->src().block());
+        }
     }
 
     return unique_vector<basic_block_sptr>(tmp);
@@ -384,12 +405,14 @@ basic_block_vector_t flowgraph::topological_sort(basic_block_vector_t& blocks)
     tmp = sort_sources_first(blocks);
 
     // Start 'em all white
-    for (basic_block_viter_t p = tmp.begin(); p != tmp.end(); p++)
+    for (basic_block_viter_t p = tmp.begin(); p != tmp.end(); p++) {
         (*p)->set_color(basic_block::WHITE);
+    }
 
     for (basic_block_viter_t p = tmp.begin(); p != tmp.end(); p++) {
-        if ((*p)->color() == basic_block::WHITE)
+        if ((*p)->color() == basic_block::WHITE) {
             topological_dfs_visit(*p, result);
+        }
     }
 
     reverse(result.begin(), result.end());
@@ -401,17 +424,20 @@ basic_block_vector_t flowgraph::sort_sources_first(basic_block_vector_t& blocks)
     basic_block_vector_t sources, nonsources, result;
 
     for (basic_block_viter_t p = blocks.begin(); p != blocks.end(); p++) {
-        if (source_p(*p))
+        if (source_p(*p)) {
             sources.push_back(*p);
-        else
+        } else {
             nonsources.push_back(*p);
+        }
     }
 
-    for (basic_block_viter_t p = sources.begin(); p != sources.end(); p++)
+    for (basic_block_viter_t p = sources.begin(); p != sources.end(); p++) {
         result.push_back(*p);
+    }
 
-    for (basic_block_viter_t p = nonsources.begin(); p != nonsources.end(); p++)
+    for (basic_block_viter_t p = nonsources.begin(); p != nonsources.end(); p++) {
         result.push_back(*p);
+    }
 
     return result;
 }

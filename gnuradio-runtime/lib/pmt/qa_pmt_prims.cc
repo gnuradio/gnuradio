@@ -43,9 +43,11 @@ BOOST_AUTO_TEST_CASE(test_symbols)
     }
 
     // confirm that they are all unique
-    for (int i = 0; i < N; i++)
-        for (int j = i + 1; j < N; j++)
+    for (int i = 0; i < N; i++) {
+        for (int j = i + 1; j < N; j++) {
             BOOST_CHECK(v1[i] != v1[j]);
+        }
+    }
 
     // generate the same symbols again
     for (int i = 0; i < N; i++) {
@@ -54,8 +56,9 @@ BOOST_AUTO_TEST_CASE(test_symbols)
     }
 
     // confirm that we get the same ones back
-    for (int i = 0; i < N; i++)
+    for (int i = 0; i < N; i++) {
         BOOST_CHECK(v1[i] == v2[i]);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(test_booleans)
@@ -200,8 +203,9 @@ BOOST_AUTO_TEST_CASE(test_vectors)
     BOOST_CHECK_THROW(pmt::vector_set(v1, N, pmt::PMT_NIL), pmt::out_of_range);
 
     pmt::vector_fill(v1, s0);
-    for (size_t i = 0; i < N; i++)
+    for (size_t i = 0; i < N; i++) {
         BOOST_CHECK_EQUAL(s0, pmt::vector_ref(v1, i));
+    }
 }
 
 static void check_tuple(size_t len, const std::vector<pmt::pmt_t>& s, pmt::pmt_t t)
@@ -209,8 +213,9 @@ static void check_tuple(size_t len, const std::vector<pmt::pmt_t>& s, pmt::pmt_t
     BOOST_CHECK_EQUAL(true, pmt::is_tuple(t));
     BOOST_CHECK_EQUAL(len, pmt::length(t));
 
-    for (size_t i = 0; i < len; i++)
+    for (size_t i = 0; i < len; i++) {
         BOOST_CHECK_EQUAL(s[i], pmt::tuple_ref(t, i));
+    }
 }
 
 BOOST_AUTO_TEST_CASE(test_tuples)

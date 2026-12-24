@@ -30,13 +30,15 @@ msg_queue::~msg_queue() { flush(); }
 
 void msg_queue::insert_tail(message::sptr msg)
 {
-    if (msg->d_next)
+    if (msg->d_next) {
         throw std::invalid_argument("gr::msg_queue::insert_tail: msg already in queue");
+    }
 
     gr::thread::scoped_lock guard(d_mutex);
 
-    while (full_p())
+    while (full_p()) {
         d_not_full.wait(guard);
+    }
 
     if (d_tail == 0) {
         d_tail = d_head = msg;
@@ -57,8 +59,9 @@ message::sptr msg_queue::delete_head()
     gr::thread::scoped_lock guard(d_mutex);
     message::sptr m;
 
-    while ((m = d_head) == 0)
+    while ((m = d_head) == 0) {
         d_not_empty.wait(guard);
+    }
 
     d_head = m->d_next;
     if (d_head == 0) {
@@ -100,8 +103,9 @@ void msg_queue::flush()
 {
     message::sptr m;
 
-    while ((m = delete_head_nowait()) != 0)
+    while ((m = delete_head_nowait()) != 0) {
         ;
+    }
 }
 
 } /* namespace gr */

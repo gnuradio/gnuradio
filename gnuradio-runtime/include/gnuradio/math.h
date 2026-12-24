@@ -82,33 +82,36 @@ static inline float branchless_clip(float x, float clip)
 static inline float clip(float x, float clip)
 {
     float y = x;
-    if (x > clip)
+    if (x > clip) {
         y = clip;
-    else if (x < -clip)
+    } else if (x < -clip) {
         y = -clip;
+    }
     return y;
 }
 
 // Slicer Functions
 static inline unsigned int binary_slicer(float x)
 {
-    if (x >= 0)
+    if (x >= 0) {
         return 1;
-    else
+    } else {
         return 0;
+    }
 }
 
 static inline unsigned int quad_45deg_slicer(float r, float i)
 {
     unsigned int ret = 0;
-    if ((r >= 0) && (i >= 0))
+    if ((r >= 0) && (i >= 0)) {
         ret = 0;
-    else if ((r < 0) && (i >= 0))
+    } else if ((r < 0) && (i >= 0)) {
         ret = 1;
-    else if ((r < 0) && (i < 0))
+    } else if ((r < 0) && (i < 0)) {
         ret = 2;
-    else
+    } else {
         ret = 3;
+    }
     return ret;
 }
 
@@ -116,15 +119,17 @@ static inline unsigned int quad_0deg_slicer(float r, float i)
 {
     unsigned int ret = 0;
     if (fabsf(r) > fabsf(i)) {
-        if (r > 0)
+        if (r > 0) {
             ret = 0;
-        else
+        } else {
             ret = 2;
+        }
     } else {
-        if (i > 0)
+        if (i > 0) {
             ret = 1;
-        else
+        } else {
             ret = 3;
+        }
     }
 
     return ret;

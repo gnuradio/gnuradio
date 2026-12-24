@@ -39,11 +39,13 @@ public:
         d_phase += delta_phase;
         if (fabs(d_phase) > GR_M_PI) {
 
-            while (d_phase > GR_M_PI)
+            while (d_phase > GR_M_PI) {
                 d_phase -= 2 * GR_M_PI;
+            }
 
-            while (d_phase < -GR_M_PI)
+            while (d_phase < -GR_M_PI) {
                 d_phase += 2 * GR_M_PI;
+            }
         }
     }
 

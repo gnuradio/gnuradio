@@ -89,8 +89,9 @@ protected:
     {
         unsigned s = a + b;
 
-        if (s >= d_bufsize)
+        if (s >= d_bufsize) {
             s -= d_bufsize;
+        }
 
         assert(s < d_bufsize);
         return s;
@@ -101,8 +102,9 @@ protected:
         // NOTE: a is writer ptr and b is read ptr
         int s = a - b;
 
-        if (s < 0)
+        if (s < 0) {
             s = d_bufsize - b;
+        }
 
         assert((unsigned)s < d_bufsize);
         return s;

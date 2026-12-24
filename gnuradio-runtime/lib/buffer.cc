@@ -150,8 +150,9 @@ void buffer::drop_reader(buffer_reader* reader)
     std::vector<buffer_reader*>::iterator result =
         std::find(d_readers.begin(), d_readers.end(), reader);
 
-    if (result == d_readers.end())
+    if (result == d_readers.end()) {
         throw std::invalid_argument("buffer::drop_reader"); // we didn't find it...
+    }
 
     d_readers.erase(result);
 }

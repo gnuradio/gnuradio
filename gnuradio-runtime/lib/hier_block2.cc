@@ -150,9 +150,10 @@ std::string dot_graph(hier_block2_sptr hierblock2)
 
 int hier_block2::max_output_buffer(size_t port)
 {
-    if (port >= d_detail->d_max_output_buffer.size())
+    if (port >= d_detail->d_max_output_buffer.size()) {
         throw std::invalid_argument(
             "hier_block2::max_output_buffer(int): port out of range.");
+    }
     return d_detail->d_max_output_buffer[port];
 }
 
@@ -181,9 +182,10 @@ void hier_block2::set_max_output_buffer(size_t port, int max_output_buffer)
 
 int hier_block2::min_output_buffer(size_t port)
 {
-    if (port >= d_detail->d_min_output_buffer.size())
+    if (port >= d_detail->d_min_output_buffer.size()) {
         throw std::invalid_argument(
             "hier_block2::min_output_buffer(size_t): port out of range.");
+    }
     return d_detail->d_min_output_buffer[port];
 }
 
@@ -202,10 +204,10 @@ void hier_block2::set_min_output_buffer(int min_output_buffer)
 
 void hier_block2::set_min_output_buffer(size_t port, int min_output_buffer)
 {
-    if (port >= d_detail->d_min_output_buffer.size())
+    if (port >= d_detail->d_min_output_buffer.size()) {
         throw std::invalid_argument(
             "hier_block2::set_min_output_buffer(size_t,int): port out of range.");
-    else {
+    } else {
         d_detail->d_min_output_buffer[port] = min_output_buffer;
     }
 }
@@ -216,18 +218,21 @@ bool hier_block2::all_min_output_buffer_p(void)
         return false;
     }
     for (size_t idx = 1; idx < d_detail->d_min_output_buffer.size(); idx++) {
-        if (d_detail->d_min_output_buffer[0] != d_detail->d_min_output_buffer[idx])
+        if (d_detail->d_min_output_buffer[0] != d_detail->d_min_output_buffer[idx]) {
             return false;
+        }
     }
     return true;
 }
 bool hier_block2::all_max_output_buffer_p(void)
 {
-    if (d_detail->d_max_output_buffer.empty())
+    if (d_detail->d_max_output_buffer.empty()) {
         return false;
+    }
     for (size_t idx = 1; idx < d_detail->d_max_output_buffer.size(); idx++) {
-        if (d_detail->d_max_output_buffer[0] != d_detail->d_max_output_buffer[idx])
+        if (d_detail->d_max_output_buffer[0] != d_detail->d_max_output_buffer[idx]) {
             return false;
+        }
     }
     return true;
 }

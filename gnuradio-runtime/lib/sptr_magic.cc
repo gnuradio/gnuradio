@@ -28,8 +28,9 @@ struct disarmable_deleter {
 
     void operator()(void* p) const
     {
-        if (armed)
+        if (armed) {
             delete static_cast<gr::basic_block*>(p);
+        }
     }
 
     void disarm() { armed = false; }
@@ -46,8 +47,9 @@ void detail::sptr_magic::cancel_initial_sptr(gr::hier_block2* p)
 {
     gr::thread::scoped_lock guard(s_mutex);
     sptr_map::iterator pos = s_map.find(static_cast<gr::basic_block*>(p));
-    if (pos == s_map.end())
+    if (pos == s_map.end()) {
         return; /* Not in the map, nothing to do */
+    }
     gr::basic_block_sptr sptr = pos->second;
     s_map.erase(pos);
     std::get_deleter<disarmable_deleter, gr::basic_block>(sptr)->disarm();
@@ -70,8 +72,9 @@ gr::basic_block_sptr detail::sptr_magic::fetch_initial_sptr(gr::basic_block* p)
      */
     gr::thread::scoped_lock guard(s_mutex);
     sptr_map::iterator pos = s_map.find(static_cast<gr::basic_block*>(p));
-    if (pos == s_map.end())
+    if (pos == s_map.end()) {
         throw std::invalid_argument("sptr_magic: invalid pointer!");
+    }
 
     gr::basic_block_sptr sptr = pos->second;
     s_map.erase(pos);

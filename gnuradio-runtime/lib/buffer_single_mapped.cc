@@ -143,10 +143,10 @@ bool buffer_single_mapped::output_blkd_cb_ready(int output_multiple)
 
 int buffer_single_mapped::space_available()
 {
-    if (d_readers.empty())
+    if (d_readers.empty()) {
         return d_bufsize;
 
-    else {
+    } else {
 
         size_t min_items_read_idx = 0;
         uint64_t min_items_read = d_readers[0]->nitems_read();

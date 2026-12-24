@@ -55,8 +55,9 @@ static void t0_body()
         int* p = (int*)buf->write_pointer();
         BOOST_CHECK(p != 0);
 
-        for (int j = 0; j < sa; j++)
+        for (int j = 0; j < sa; j++) {
             *p++ = counter++;
+        }
 
         buf->update_write_pointer(sa);
     }
@@ -159,8 +160,9 @@ static void t2_body()
     n = (int)(buf->space_available() * 0.75);
     wp = (int*)buf->write_pointer();
 
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
         *wp++ = write_counter++;
+    }
     buf->update_write_pointer(n);
 
     // Now read it all
@@ -183,8 +185,9 @@ static void t2_body()
     BOOST_CHECK_EQUAL(nitems - 1, n); // white box test
     wp = (int*)buf->write_pointer();
 
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
         *wp++ = write_counter++;
+    }
     buf->update_write_pointer(n);
 
     // now read it all
@@ -229,8 +232,9 @@ static void t3_body()
         int n = (int)(buf->space_available() * random.ran1());
         int* wp = (int*)buf->write_pointer();
 
-        for (int i = 0; i < n; i++)
+        for (int i = 0; i < n; i++) {
             *wp++ = write_counter++;
+        }
 
         buf->update_write_pointer(n);
 

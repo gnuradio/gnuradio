@@ -53,8 +53,9 @@ std::vector<std::string> prefs::_sys_prefs_filenames()
     fs::path dir = prefsdir();
     if (fs::is_directory(dir)) {
         for (const auto& p : fs::directory_iterator(dir)) {
-            if (p.path().extension() == ".conf")
+            if (p.path().extension() == ".conf") {
                 fnames.push_back(p.path().string());
+            }
         }
         std::sort(fnames.begin(), fnames.end());
     }
@@ -182,8 +183,9 @@ bool prefs::has_section(const std::string& section)
 
 bool prefs::has_option(const std::string& section, const std::string& option)
 {
-    if (option_to_env(section, option))
+    if (option_to_env(section, option)) {
         return true;
+    }
 
     if (!has_section(section)) {
         return false;
@@ -205,8 +207,9 @@ const std::string prefs::get_string(const std::string& section,
                                     const std::string& default_val)
 {
     char* env = option_to_env(section, option);
-    if (env)
+    if (env) {
         return std::string(env);
+    }
 
     if (!has_option(section, option)) {
         return default_val;
@@ -235,10 +238,12 @@ bool prefs::get_bool(const std::string& section,
         return default_val;
     }
     stolower(str);
-    if ((str == "true") || (str == "on") || (str == "1"))
+    if ((str == "true") || (str == "on") || (str == "1")) {
         return true;
-    if ((str == "false") || (str == "off") || (str == "0"))
+    }
+    if ((str == "false") || (str == "off") || (str == "0")) {
         return false;
+    }
     return default_val;
 }
 

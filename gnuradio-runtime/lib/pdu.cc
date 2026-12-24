@@ -164,16 +164,21 @@ pmt::pmt_t make_pdu_vector(types::vector_type type, const uint8_t* buf, size_t i
 
 types::vector_type type_from_pmt(pmt::pmt_t vector)
 {
-    if (pmt::is_u8vector(vector))
+    if (pmt::is_u8vector(vector)) {
         return types::byte_t;
-    if (pmt::is_s16vector(vector))
+    }
+    if (pmt::is_s16vector(vector)) {
         return types::short_t;
-    if (pmt::is_s32vector(vector))
+    }
+    if (pmt::is_s32vector(vector)) {
         return types::int_t;
-    if (pmt::is_f32vector(vector))
+    }
+    if (pmt::is_f32vector(vector)) {
         return types::float_t;
-    if (pmt::is_c32vector(vector))
+    }
+    if (pmt::is_c32vector(vector)) {
         return types::complex_t;
+    }
     throw std::runtime_error("bad PDU type");
 }
 

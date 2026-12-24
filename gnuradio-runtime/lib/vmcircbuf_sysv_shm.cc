@@ -164,8 +164,9 @@ gr::vmcircbuf_factory* vmcircbuf_sysv_shm_factory::s_the_factory = 0;
 
 gr::vmcircbuf_factory* vmcircbuf_sysv_shm_factory::singleton()
 {
-    if (s_the_factory)
+    if (s_the_factory) {
         return s_the_factory;
+    }
 
     s_the_factory = new gr::vmcircbuf_sysv_shm_factory();
     return s_the_factory;
