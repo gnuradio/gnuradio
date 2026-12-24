@@ -13,6 +13,8 @@
 
 #include <gnuradio/network/tcp_sink.h>
 #include <asio.hpp>
+#include <condition_variable>
+#include <mutex>
 #include <thread>
 
 namespace gr {
@@ -32,6 +34,9 @@ protected:
     std::thread* d_listener_thread;
     bool d_start_new_listener;
     bool d_initial_connection;
+    // protects d_stop_thread and d_start_new_listener, and wakes the listener thread
+    std::mutex d_listener_mutex;
+    std::condition_variable d_listener_cv;
 
     size_t d_block_size;
     bool d_is_ipv6;
