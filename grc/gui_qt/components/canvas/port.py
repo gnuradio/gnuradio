@@ -84,6 +84,9 @@ class GUIPort(QGraphicsItem):
             self.setParentItem(self.core.parent_block.gui)
 
     def update_connections(self):
+        if self.parentItem() is None:
+            return  # not attached yet; create_shapes_and_labels() calls us again
+
         if self.core._dir == "sink":
             self.connection_point = self.mapToScene(QPointF(-10.0, self.height / 2.0))
             self.ctrl_point = self.mapToScene(QPointF(-10.0, self.height / 2.0) - QPointF(100.0, 0.0))
