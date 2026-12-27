@@ -4,7 +4,7 @@ flags: [ python, cpp ]
 
 parameters:
 -   id: type
-    label: IO Type
+    label: Element data type
     dtype: enum
     options: [complex, float, int, short, byte]
     option_attributes:
@@ -12,12 +12,12 @@ parameters:
             gr.sizeof_char]
     hide: part
 -   id: num_items
-    label: Num Items
+    label: Input vector length
     dtype: int
     default: '2'
     hide: ${ 'part' if vlen == 1 else 'none' }
 -   id: vlen
-    label: Vector Length
+    label: "# numbers per vector element"
     dtype: int
     default: '1'
     hide: ${ 'part' if vlen == 1 else 'none' }
