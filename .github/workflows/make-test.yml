@@ -114,6 +114,7 @@ jobs:
             containerid: 'gnuradio/ci:debian-13-3.10'
           - distro: 'Debian 14'
             containerid: 'gnuradio/ci:debian-14-3.11'
+            clang_tidy: true
     name: ${{ matrix.distro }}
     container:
       image: ${{ matrix.containerid }}
@@ -152,6 +153,16 @@ jobs:
         if-no-files-found: ignore
     - name: Build
       run: cmake --build /build ${{ matrix.build_options || '--parallel $(nproc)' }}
+    - name: clang-tidy on changed files
+      if: ${{ github.event_name == 'pull_request' && matrix.clang_tidy }}
+      continue-on-error: true
+      shell: bash
+      run: |
+        if ! command -v clang-tidy > /dev/null || ! command -v jq > /dev/null; then
+          apt-get update && apt-get install -y --no-install-recommends clang-tidy jq
+        fi
+        git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+        .github/ci-tools/clang-tidy-changed.bash /build "origin/${{ github.base_ref }}"
     - name: Show post-build sccache and build directory stats
       if: always()
       continue-on-error: true
