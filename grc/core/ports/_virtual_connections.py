@@ -54,8 +54,7 @@ def _sources_from_virtual_source_port(source_port, _traversed=None):
 
     stream_id = block.params['stream_id'].value
 
-    # currently the validation does not allow multiple virtual sinks and one virtual source
-    # but in the future it may...
+    # Multiple virtual sinks can share a message ID.
     connected_virtual_sink_blocks = (
         b for b in flow_graph.iter_enabled_blocks()
         if isinstance(b, blocks.VirtualSink) and b.params['stream_id'].value == stream_id
