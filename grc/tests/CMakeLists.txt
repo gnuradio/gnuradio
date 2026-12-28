@@ -48,10 +48,11 @@ if(ENABLE_TESTING)
         message(STATUS "pytest dependencies registered for installer packaging")
 
         execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/state)
+        # Quote the entire assignment so Windows SET keeps quotes out of the value.
         set(GR_TEST_ENVIRONS
-            "GRC_PREFS_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}\""
-            "GRC_BLOCKS_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/../blocks\""
-            "GRC_HIER_PATH=\"${CMAKE_CURRENT_BINARY_DIR}/state\"")
+            "\"GRC_PREFS_PATH=${CMAKE_CURRENT_SOURCE_DIR}\""
+            "\"GRC_BLOCKS_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../blocks\""
+            "\"GRC_HIER_PATH=${CMAKE_CURRENT_BINARY_DIR}/state\"")
         GR_ADD_TEST(grc_tests ${QA_PYTHON_EXECUTABLE} -B -m pytest --ignore ${CMAKE_CURRENT_SOURCE_DIR}/test_qtbot.py ${CMAKE_CURRENT_SOURCE_DIR} -m \"not examples\" --log-cli-level=DEBUG)
         # To run the grcc tests over examples manually, run
         # python3 -B -m pytest gnuradio/grc/tests -m "examples"

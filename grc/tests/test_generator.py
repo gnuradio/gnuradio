@@ -6,7 +6,6 @@
 #
 
 import logging
-import platform as sys_platform
 from os import path
 
 from gnuradio import gr
@@ -24,20 +23,11 @@ def test_generator():
         path.join(path.dirname(__file__), 'resources', 'test_python_qt_gui_workflow.grc'),
         path.join(path.dirname(__file__), 'resources', 'test_cpp_nogui_workflow.grc'),
         path.join(path.dirname(__file__), 'resources', 'test_cpp_qt_gui_workflow.grc'),
+        path.join(path.dirname(__file__), 'resources', 'test_python_hb_nogui_workflow.grc'),
+        path.join(path.dirname(__file__), 'resources', 'test_python_hb_qt_gui_workflow.grc'),
+        path.join(path.dirname(__file__), 'resources', 'test_cpp_hb_nogui_workflow.grc'),
+        path.join(path.dirname(__file__), 'resources', 'test_cpp_hb_qt_gui_workflow.grc'),
     ]
-    # TODO: There's an issue with setting environment variables in Windows
-    # in GrTest.cmake. The hier-block flow graphs require the environment
-    # variable GRC_HIER_PATH to be correctly set, but there's a bug on Windows
-    # systems that doesn't do that properly. This is a workaround to skip the
-    # hier-block flow graphs on Windows systems. It should be removed once the
-    # issue is fixed.
-    if sys_platform.system() != 'Windows':
-        grc_files += [
-            path.join(path.dirname(__file__), 'resources', 'test_python_hb_nogui_workflow.grc'),
-            path.join(path.dirname(__file__), 'resources', 'test_python_hb_qt_gui_workflow.grc'),
-            path.join(path.dirname(__file__), 'resources', 'test_cpp_hb_nogui_workflow.grc'),
-            path.join(path.dirname(__file__), 'resources', 'test_cpp_hb_qt_gui_workflow.grc'),
-        ]
 
     # Note: Even if gr-analog and gr-qtgui are disabled, we can read the GRC
     # files. No code will be executed in this test.
