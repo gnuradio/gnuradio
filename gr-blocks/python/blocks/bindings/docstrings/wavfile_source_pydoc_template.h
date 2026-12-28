@@ -27,6 +27,9 @@ static const char* __doc_gr_blocks_wavfile_source_wavfile_source_1 = R"doc()doc"
 static const char* __doc_gr_blocks_wavfile_source_make = R"doc()doc";
 
 
+static const char* __doc_gr_blocks_wavfile_source_make_with_begin_tag = R"doc()doc";
+
+
 static const char* __doc_gr_blocks_wavfile_source_sample_rate = R"doc()doc";
 
 

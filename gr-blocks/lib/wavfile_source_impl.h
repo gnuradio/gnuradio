@@ -27,11 +27,17 @@ private:
     wav_header_info d_h;
     std::vector<float> d_buffer;
 
+    const pmt::pmt_t d_begin_tag; // PMT_NIL: no tags
+    bool d_file_begin;            // next item read starts a tagged pass
+    long d_repeat_cnt = 0;        // tagged passes so far; saturates
+
+    void add_begin_tags(int n_out_chans, int produced);
+
     static constexpr int s_items_size = 1024;
     static constexpr int s_max_channels = 24;
 
 public:
-    wavfile_source_impl(const char* filename, bool repeat);
+    wavfile_source_impl(const char* filename, bool repeat, pmt::pmt_t begin_tag);
     ~wavfile_source_impl() override;
 
     unsigned int sample_rate() const override { return d_h.sample_rate; };
