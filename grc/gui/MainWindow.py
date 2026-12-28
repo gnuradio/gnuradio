@@ -132,7 +132,7 @@ class MainWindow(Gtk.ApplicationWindow):
             self.right.pack1(self.btwin)
 
         self.main.pack1(self.left)
-        self.main.pack2(self.right, False)
+        self.main.pack2(self.right, False, shrink=False)
 
         # Load preferences and show the main window
         self.resize(*self.config.main_window_size())
