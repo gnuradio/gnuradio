@@ -23,11 +23,9 @@ private:
     fsm d_FSM;
     int d_ST;
     int d_K;
-    bool d_B;
-
 
 public:
-    encoder_impl(const fsm& FSM, int ST, int K, bool B);
+    encoder_impl(const fsm& FSM, int ST, int K);
     ~encoder_impl() override;
 
     fsm FSM() const override

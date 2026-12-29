@@ -18,20 +18,21 @@ template <class IN_T, class OUT_T>
 typename encoder<IN_T, OUT_T>::sptr
 encoder<IN_T, OUT_T>::make(const fsm& FSM, int ST, int K)
 {
-    return gnuradio::make_block_sptr<encoder_impl<IN_T, OUT_T>>(
-        FSM, ST, K, K >= 0 ? false : true);
+    return gnuradio::make_block_sptr<encoder_impl<IN_T, OUT_T>>(FSM, ST, K);
 }
 
 template <class IN_T, class OUT_T>
-encoder_impl<IN_T, OUT_T>::encoder_impl(const fsm& FSM, int ST, int K, bool B)
+encoder_impl<IN_T, OUT_T>::encoder_impl(const fsm& FSM, int ST, int K)
     : sync_block("encoder<IN_T,OUT_T>",
                  io_signature::make(1, 1, sizeof(IN_T)),
                  io_signature::make(1, 1, sizeof(OUT_T))),
       d_FSM(FSM),
       d_ST(ST),
-      d_K(K),
-      d_B(B)
+      d_K(K)
 {
+    if (d_K > 0) {
+        this->set_output_multiple(d_K);
+    }
 }
 
 template <class IN_T, class OUT_T>
@@ -53,6 +54,8 @@ void encoder_impl<IN_T, OUT_T>::set_K(int K)
 {
     gr::thread::scoped_lock guard(this->d_setlock);
     d_K = K;
+    // work() only encodes whole blocks in blockwise operation
+    this->set_output_multiple(d_K > 0 ? d_K : 1);
 }
 
 template <class IN_T, class OUT_T>
@@ -68,7 +71,7 @@ int encoder_impl<IN_T, OUT_T>::work(int noutput_items,
     gr::thread::scoped_lock guard(this->d_setlock);
     int ST_tmp = 0;
 
-    if (d_B) { // blockwise operation
+    if (d_K > 0) { // blockwise operation
         int nblocks = noutput_items / d_K;
         const IN_T* in = (const IN_T*)input_items[0];
         OUT_T* out = (OUT_T*)output_items[0];
