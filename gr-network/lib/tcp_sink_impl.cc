@@ -11,7 +11,6 @@
 #include "tcp_sink_impl.h"
 #include <gnuradio/io_signature.h>
 
-#include <chrono>
 #include <sstream>
 #include <thread>
 
@@ -103,14 +102,20 @@ void tcp_sink_impl::run_listener()
 {
     d_thread_running = true;
 
-    while (!d_stop_thread) {
-        // this will block
-        if (d_start_new_listener) {
-            d_start_new_listener = false;
-            connect(d_initial_connection);
-            d_initial_connection = false;
-        } else
-            std::this_thread::sleep_for(std::chrono::microseconds(10));
+    std::unique_lock<std::mutex> lock(d_listener_mutex);
+    while (true) {
+        // sleep until a new listener is needed or the block is stopped
+        d_listener_cv.wait(lock,
+                           [this] { return d_stop_thread || d_start_new_listener; });
+        if (d_stop_thread)
+            break;
+
+        d_start_new_listener = false;
+        lock.unlock();
+        // this will block until a client connects or the io_context is stopped
+        connect(d_initial_connection);
+        d_initial_connection = false;
+        lock.lock();
     }
 
     d_thread_running = false;
@@ -178,9 +183,11 @@ tcp_sink_impl::~tcp_sink_impl() { stop(); }
 
 bool tcp_sink_impl::stop()
 {
-    if (d_thread_running) {
+    {
+        std::lock_guard<std::mutex> lock(d_listener_mutex);
         d_stop_thread = true;
     }
+    d_listener_cv.notify_one();
 
     if (d_tcpsocket) {
         d_tcpsocket->close();
@@ -242,7 +249,11 @@ int tcp_sink_impl::work(int noutput_items,
                 d_logger->info("Client disconnected. Waiting for new connection.");
 
                 // start waiting for another connection
-                d_start_new_listener = true;
+                {
+                    std::lock_guard<std::mutex> lock(d_listener_mutex);
+                    d_start_new_listener = true;
+                }
+                d_listener_cv.notify_one();
             }
         }
     }
