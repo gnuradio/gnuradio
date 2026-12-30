@@ -251,22 +251,27 @@ class Options(Block):
 
     def insert_grc_parameters(self, grc_parameters):
         """
-        Update parameters with values from the grc file
+        Update parameters with values from the grc file.
+        Parameters missing from the grc file keep their default values.
         Args:
-            grc_parameters (str): option block parameter values from grc
+            grc_parameters (dict): option block parameter values from grc
         """
-        self.params['output_language'].value = grc_parameters.get('output_language')
-        self.params['generate_options'].value = grc_parameters.get('generate_options')
+        if 'output_language' in grc_parameters:
+            self.params['output_language'].value = grc_parameters['output_language']
+        if 'generate_options' in grc_parameters:
+            self.params['generate_options'].value = grc_parameters['generate_options']
         self.update_current_workflow()
 
         # fill default values of each workflow parameters from grc_parameters
         for i in range(len(self.workflow_params)):
-            self.workflow_params[i]['params']['id'].value = grc_parameters.get('id')
+            if 'id' in grc_parameters:
+                self.workflow_params[i]['params']['id'].value = grc_parameters['id']
             for default_id in self.default_ids:
                 # the value of output_language and generate_options already been defined in parse_workflows
                 if default_id == 'output_language' or default_id == 'generate_options':
                     continue
-                self.workflow_params[i]['params'][default_id].value = grc_parameters.get(default_id)
+                if default_id in grc_parameters:
+                    self.workflow_params[i]['params'][default_id].value = grc_parameters[default_id]
 
         self.params = self.get_params_by_workflow_id(self.current_workflow.id)
         self.parent.validate()  # validiate the flow graph

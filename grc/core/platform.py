@@ -65,10 +65,14 @@ class Platform(Element):
         """Checks the provided paths relative to cwd for a certain filename"""
         if not os.path.isdir(cwd):
             cwd = os.path.dirname(cwd)
+        if not paths:
+            return None
         if isinstance(paths, str):
             paths = (p for p in paths.split(':') if p)
 
         for path in paths:
+            if not path:
+                continue
             path = os.path.expanduser(path)
             if not os.path.isabs(path):
                 path = os.path.normpath(os.path.join(cwd, path))
