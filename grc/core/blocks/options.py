@@ -249,7 +249,7 @@ class Options(Block):
             self.asserts = self.current_workflow.asserts
         super()._run_asserts()
 
-    def insert_grc_parameters(self, grc_parameters):
+    def insert_grc_parameters(self, grc_parameters: dict):
         """
         Update parameters with values from the grc file.
         Parameters missing from the grc file keep their default values.

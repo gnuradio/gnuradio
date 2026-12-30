@@ -1,4 +1,4 @@
-# Copyright 2026 GNU Radio contributors
+# Copyright 2026 thecoderwithHat
 #
 # This file is part of GNU Radio
 #
@@ -6,6 +6,7 @@
 #
 
 from os import path
+from pathlib import Path
 
 import pytest
 
@@ -61,7 +62,7 @@ metadata:
 
 
 @pytest.fixture(scope='module')
-def platform():
+def platform() -> Platform:
     block_paths = [
         path.normpath(path.join(path.dirname(__file__), '../../grc/blocks')),
         path.normpath(path.join(path.dirname(__file__), '../../gr-blocks/grc')),
@@ -76,7 +77,7 @@ def platform():
     return platform
 
 
-def write_grc(tmp_path, content, filename='test.grc'):
+def write_grc(tmp_path: Path, content: str, filename: str = 'test.grc') -> str:
     grc_file = tmp_path / filename
     grc_file.write_text(content, encoding='utf-8')
     return str(grc_file)
