@@ -51,7 +51,7 @@ class ValidateError(Exception):
 def validate_block_id(param, black_listed_ids: List[str]) -> None:
     value = param.value
     # Can python use this as a variable?
-    if not re.match(r'^[a-z|A-Z]\w*$', value):
+    if not (re.match(r'^[a-zA-Z]\w*$', value) and value.isidentifier()):
         raise ValidateError('ID "{}" must begin with a letter and may contain letters, numbers, '
                             'and underscores.'.format(value))
     if (value in ID_BLACKLIST or value in black_listed_ids) \
@@ -73,7 +73,7 @@ def validate_name(param, _) -> None:
     value = param.value
     # Allow blank to pass validation
     # Can python use this as a variable?
-    if not re.match(r'^([a-z|A-Z]\w*)?$', value):
+    if value and not (re.match(r'^[a-zA-Z]\w*$', value) and value.isidentifier()):
         raise ValidateError('ID "{}" must begin with a letter and may contain letters, numbers, '
                             'and underscores.'.format(value))
 
