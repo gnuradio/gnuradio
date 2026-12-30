@@ -184,6 +184,17 @@ int moving_average_impl<T>::work(int noutput_items,
         }
 
     } else { // d_vlen > 1
+        if (d_length == 1) {
+            // No history is needed; scale the current vector directly instead
+            // of preloading a sample into the accumulator.
+            for (unsigned int i = 0; i < num_iter; i++) {
+                volk_mul(&out[i * d_vlen],
+                         &in[i * d_vlen],
+                         d_scales.data(),
+                         d_vlen);
+            }
+            return num_iter;
+        }
         // gets automatically optimized well
         std::copy(&in[0], &in[d_vlen], std::begin(d_sum));
 
