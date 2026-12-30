@@ -27,10 +27,11 @@ time_raster_sink_f::sptr time_raster_sink_f::make(double samp_rate,
                                                   const std::vector<float>& offset,
                                                   const std::string& name,
                                                   int nconnections,
-                                                  QWidget* parent)
+                                                  QWidget* parent,
+                                                  unsigned int vlen)
 {
     return gnuradio::make_block_sptr<time_raster_sink_f_impl>(
-        samp_rate, rows, cols, mult, offset, name, nconnections, parent);
+        samp_rate, rows, cols, mult, offset, name, nconnections, parent, vlen);
 }
 
 time_raster_sink_f_impl::time_raster_sink_f_impl(double samp_rate,
@@ -40,12 +41,14 @@ time_raster_sink_f_impl::time_raster_sink_f_impl(double samp_rate,
                                                  const std::vector<float>& offset,
                                                  const std::string& name,
                                                  int nconnections,
-                                                 QWidget* parent)
+                                                 QWidget* parent,
+                                                 unsigned int vlen)
     : sync_block("time_raster_sink_f",
-                 io_signature::make(0, nconnections, sizeof(float)),
+                 io_signature::make(0, nconnections, sizeof(float) * vlen),
                  io_signature::make(0, 0, 0)),
       d_name(name),
       d_nconnections(nconnections),
+      d_vlen(vlen),
       d_rows(rows),
       d_cols(cols),
       d_icols(static_cast<int>(ceil(d_cols))),
@@ -324,8 +327,11 @@ int time_raster_sink_f_impl::work(int noutput_items,
 
     _ncols_resize();
 
-    for (int i = 0; i < noutput_items; i += d_icols) {
-        unsigned int datasize = noutput_items - i;
+    // each input item holds d_vlen floats
+    const int nfloats = noutput_items * d_vlen;
+
+    for (int i = 0; i < nfloats; i += d_icols) {
+        unsigned int datasize = nfloats - i;
         unsigned int resid = d_icols - d_index;
         idx = 0;
 
@@ -372,7 +378,7 @@ int time_raster_sink_f_impl::work(int noutput_items,
         }
     }
 
-    return j;
+    return j / d_vlen;
 }
 
 void time_raster_sink_f_impl::handle_pdus(pmt::pmt_t msg)

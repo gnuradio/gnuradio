@@ -28,7 +28,7 @@ private:
 
     const std::string d_name;
     int d_nconnections;
-
+    unsigned int d_vlen;
     int d_index = 0;
     std::vector<volk::vector<double>> d_residbufs;
 
@@ -66,7 +66,8 @@ public:
                             const std::vector<float>& offset,
                             const std::string& name,
                             int nconnections,
-                            QWidget* parent = NULL);
+                            QWidget* parent = NULL,
+                            unsigned int vlen = 1);
     ~time_raster_sink_f_impl() override;
 
     bool check_topology(int ninputs, int noutputs) override;

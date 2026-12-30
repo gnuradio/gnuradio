@@ -55,6 +55,7 @@ void bind_time_raster_sink_b(py::module& m)
              py::arg("name"),
              py::arg("nconnections") = 1,
              py::arg("parent") = nullptr,
+             py::arg("vlen") = 1,
              D(time_raster_sink_b, make))
 
 

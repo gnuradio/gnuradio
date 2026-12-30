@@ -27,10 +27,11 @@ time_raster_sink_b::sptr time_raster_sink_b::make(double samp_rate,
                                                   const std::vector<float>& offset,
                                                   const std::string& name,
                                                   int nconnections,
-                                                  QWidget* parent)
+                                                  QWidget* parent,
+                                                  unsigned int vlen)
 {
     return gnuradio::make_block_sptr<time_raster_sink_b_impl>(
-        samp_rate, rows, cols, mult, offset, name, nconnections, parent);
+        samp_rate, rows, cols, mult, offset, name, nconnections, parent, vlen);
 }
 
 time_raster_sink_b_impl::time_raster_sink_b_impl(double samp_rate,
@@ -40,12 +41,14 @@ time_raster_sink_b_impl::time_raster_sink_b_impl(double samp_rate,
                                                  const std::vector<float>& offset,
                                                  const std::string& name,
                                                  int nconnections,
-                                                 QWidget* parent)
+                                                 QWidget* parent,
+                                                 unsigned int vlen)
     : sync_block("time_raster_sink_b",
-                 io_signature::make(0, nconnections, sizeof(char)),
+                 io_signature::make(0, nconnections, sizeof(char) * vlen),
                  io_signature::make(0, 0, 0)),
       d_name(name),
       d_nconnections(nconnections),
+      d_vlen(vlen),
       d_parent(parent),
       d_rows(rows),
       d_cols(cols),
@@ -330,8 +333,11 @@ int time_raster_sink_b_impl::work(int noutput_items,
 
     _ncols_resize();
 
-    for (int i = 0; i < noutput_items; i += d_icols) {
-        unsigned int datasize = noutput_items - i;
+    // each input item holds d_vlen samples
+    const int nsamples = noutput_items * d_vlen;
+
+    for (int i = 0; i < nsamples; i += d_icols) {
+        unsigned int datasize = nsamples - i;
         unsigned int resid = d_icols - d_index;
         idx = 0;
 
@@ -381,7 +387,7 @@ int time_raster_sink_b_impl::work(int noutput_items,
         }
     }
 
-    return j;
+    return j / d_vlen;
 }
 
 
