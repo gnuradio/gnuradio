@@ -55,15 +55,23 @@ cpp_templates:
     declarations: 'filter::fft_filter_${type}::sptr ${id};'
     make: |-
         % if str(type.taps) == "complex_vector":
+        % if str(taps).isidentifier():
+        std::vector<gr_complex> taps(this->${taps}.begin(), this->${taps}.end());
+        % else:
         std::vector<gr_complex> taps = {${str(taps)[1:-1]}};
+        % endif
+        % else:
+        % if str(taps).isidentifier():
+        std::vector<float> taps(this->${taps}.begin(), this->${taps}.end());
         % else:
         std::vector<float> taps = {${str(taps)[1:-1]}};
+        % endif
         % endif
         this->${id} = filter::fft_filter_${type}::make(
             ${decim}, 
             taps,
             ${nthreads});
-        this->${id}.declare_sample_delay(${samp_delay});
+        this->${id}->declare_sample_delay(${samp_delay});
     link: ['gnuradio::gnuradio-filter']
     callbacks:
     - set_taps(taps)
