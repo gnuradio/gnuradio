@@ -310,19 +310,17 @@ std::vector<float> window::exponential(int ntaps, double d)
 
 std::vector<float> window::riemann(int ntaps)
 {
-    double cx;
-    double sr1 = freq(ntaps);
-    double mid = midn(ntaps);
+    // sinc(x) evaluated on ntaps points evenly spaced over [-1, 1], i.e. the
+    // central lobe of sinc: 1 in the middle, 0 at both ends.
     std::vector<float> taps(ntaps);
-    for (int i = 0; i < mid; i++) {
-        if (i == midn(ntaps)) {
-            taps[i] = 1.0;
-            taps[ntaps - i - 1] = 1.0;
-        } else {
-            cx = sr1 * (i - mid);
-            taps[i] = sin(cx) / cx;
-            taps[ntaps - i - 1] = sin(cx) / cx;
-        }
+    if (ntaps == 1) {
+        taps[0] = 1.0;
+        return taps;
+    }
+    const double m1 = midm1(ntaps);
+    for (int i = 0; i < ntaps; i++) {
+        const double cx = GR_M_PI * (i - m1) / m1;
+        taps[i] = (cx == 0.0) ? 1.0 : sin(cx) / cx;
     }
     return taps;
 }
