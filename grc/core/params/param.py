@@ -38,7 +38,14 @@ class Param(Element):
         """Make a new param from nested data"""
         super(Param, self).__init__(parent)
         self.key = id
-        self.name = 'ID' if id == 'id' else (label.strip() or id.title())
+        if id=='id':
+            self.name='ID'
+        elif label.strip()!="":
+            self.name= label.strip()
+        elif getattr(parent, 'key', None) == 'epy_block':
+            self.name= id
+        else:
+            self.name= id.title()
         self.category = category or Constants.DEFAULT_PARAM_TAB
 
         self.dtype = dtype
