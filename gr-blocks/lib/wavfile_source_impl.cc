@@ -12,6 +12,7 @@
 #include <gnuradio/io_signature.h>
 #include <sys/types.h>
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 
 namespace gr {
@@ -19,16 +20,32 @@ namespace blocks {
 
 wavfile_source::sptr wavfile_source::make(const char* filename, bool repeat)
 {
-    return gnuradio::make_block_sptr<wavfile_source_impl>(filename, repeat);
+    return gnuradio::make_block_sptr<wavfile_source_impl>(filename, repeat, pmt::PMT_NIL);
 }
 
-wavfile_source_impl::wavfile_source_impl(const char* filename, bool repeat)
+wavfile_source::sptr wavfile_source::make_with_begin_tag(const char* filename,
+                                                         bool repeat,
+                                                         pmt::pmt_t begin_tag)
+{
+    // Check the key before the file is opened
+    if (!begin_tag || (begin_tag != pmt::PMT_NIL && !pmt::is_symbol(begin_tag))) {
+        throw std::invalid_argument(
+            "wavfile_source: begin tag key must be a symbol or PMT_NIL");
+    }
+    return gnuradio::make_block_sptr<wavfile_source_impl>(filename, repeat, begin_tag);
+}
+
+wavfile_source_impl::wavfile_source_impl(const char* filename,
+                                         bool repeat,
+                                         pmt::pmt_t begin_tag)
     : sync_block("wavfile_source",
                  io_signature::make(0, 0, 0),
                  io_signature::make(1, 2, sizeof(float))),
       d_fp(NULL),
       d_repeat(repeat),
-      d_h{} // Init with zeros
+      d_h{}, // Init with zeros
+      d_begin_tag(begin_tag),
+      d_file_begin(begin_tag != pmt::PMT_NIL)
 {
     SF_INFO sfinfo;
 
@@ -88,6 +105,14 @@ wavfile_source_impl::wavfile_source_impl(const char* filename, bool repeat)
 
 wavfile_source_impl::~wavfile_source_impl() { sf_close(d_fp); }
 
+void wavfile_source_impl::add_begin_tags(int n_out_chans, int produced)
+{
+    const pmt::pmt_t pass = pmt::from_long(d_repeat_cnt);
+    for (int chan = 0; chan < n_out_chans; chan++) {
+        add_item_tag(chan, nitems_written(chan) + produced, d_begin_tag, pass);
+    }
+}
+
 int wavfile_source_impl::work(int noutput_items,
                               gr_vector_const_void_star& input_items,
                               gr_vector_void_star& output_items)
@@ -108,6 +133,12 @@ int wavfile_source_impl::work(int noutput_items,
                     out[chan][n + produced] = d_buffer[chan + (n * d_h.nchans)];
                 }
             }
+        }
+
+        // Tag the first item of a pass, once it was actually read
+        if (d_file_begin && items > 0) {
+            add_begin_tags(n_out_chans, produced);
+            d_file_begin = false;
         }
 
         produced += items;
@@ -135,6 +166,16 @@ int wavfile_source_impl::work(int noutput_items,
             if (sf_seek(d_fp, 0, SEEK_SET) == -1) {
                 d_logger->error("sf_seek failed: {:s}", strerror(errno));
                 throw std::runtime_error("Seek error.");
+            }
+            // Passes are only counted when they are tagged
+            if (d_begin_tag != pmt::PMT_NIL) {
+                d_file_begin = true;
+                // Saturate instead of overflowing (undefined behavior)
+                if (d_repeat_cnt < std::numeric_limits<long>::max() &&
+                    ++d_repeat_cnt == std::numeric_limits<long>::max()) {
+                    d_logger->warn("begin tag pass counter saturated at {:d}",
+                                   d_repeat_cnt);
+                }
             }
         }
     }

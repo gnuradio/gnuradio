@@ -14,7 +14,7 @@
 /* BINDTOOL_GEN_AUTOMATIC(0)                                                       */
 /* BINDTOOL_USE_PYGCCXML(0)                                                        */
 /* BINDTOOL_HEADER_FILE(wavfile_source.h)                                        */
-/* BINDTOOL_HEADER_FILE_HASH(ecd21821022d470adca3a919a0f85513)                     */
+/* BINDTOOL_HEADER_FILE_HASH(5633c1b4905f24fd333e11b4210a10d0)                     */
 /***********************************************************************************/
 
 #include <pybind11/complex.h>
@@ -43,6 +43,12 @@ void bind_wavfile_source(py::module& m)
              py::arg("filename"),
              py::arg("repeat") = false,
              D(wavfile_source, make))
+
+        .def(py::init(&wavfile_source::make_with_begin_tag),
+             py::arg("filename"),
+             py::arg("repeat"),
+             py::arg("begin_tag").none(false),
+             D(wavfile_source, make_with_begin_tag))
 
 
         .def("sample_rate", &wavfile_source::sample_rate, D(wavfile_source, sample_rate))
