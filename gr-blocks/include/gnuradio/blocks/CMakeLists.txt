@@ -153,6 +153,7 @@ install(
           vco_f.h
           vco_c.h
           vector_map.h
+          vector_slice.h
           vector_to_stream.h
           vector_to_streams.h
     DESTINATION ${GR_INCLUDE_DIR}/gnuradio/blocks)

@@ -164,6 +164,7 @@ set(BLOCKS_SOURCES
     vco_f_impl.cc
     vco_c_impl.cc
     vector_map_impl.cc
+    vector_slice_impl.cc
     vector_to_stream_impl.cc
     vector_to_streams_impl.cc)
 
