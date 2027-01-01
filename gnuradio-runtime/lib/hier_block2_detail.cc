@@ -20,6 +20,28 @@
 
 namespace gr {
 
+namespace {
+
+void check_valid_msg_port(const gr::logger_ptr& logger,
+                          const gr::logger_ptr& debug_logger,
+                          const basic_block_sptr& block,
+                          const pmt::pmt_t& port)
+{
+    debug_logger->debug(
+        "check_valid_port({}, {})", block->identifier(), pmt::write_string(port));
+
+    if (!block->has_msg_port(port)) {
+        const auto& msg_map = block->get_msg_map();
+        logger->warn("Could not find port {} in:", pmt::write_string(port));
+        for (const auto& entry : msg_map) {
+            logger->warn("  {}", pmt::write_string(entry.first));
+        }
+        throw std::invalid_argument("invalid msg port in connect() or disconnect()");
+    }
+}
+
+} // namespace
+
 hier_block2_detail::hier_block2_detail(hier_block2* owner)
     : d_owner(owner), d_parent(), d_parent_refcnt(0), d_fg(make_flowgraph())
 {
@@ -144,34 +166,43 @@ void hier_block2_detail::msg_connect(basic_block_sptr src,
 {
     d_debug_logger->debug("connecting message port...");
 
-    // add block uniquely to list to internal blocks
-    if (std::find(d_blocks.begin(), d_blocks.end(), dst) == d_blocks.end()) {
-        d_blocks.push_back(src);
-        d_blocks.push_back(dst);
-    }
-
-
     bool hier_in = false, hier_out = false;
-    if (d_owner == src.get()) {
+    const bool src_is_owner = (d_owner == src.get());
+    const bool dst_is_owner = (d_owner == dst.get());
+    if (src_is_owner) {
         hier_out = src->message_port_is_hier_in(srcport);
-    } else if (d_owner == dst.get()) {
+    } else if (dst_is_owner) {
         hier_in = dst->message_port_is_hier_out(dstport);
-        ;
     } else {
         hier_out = src->message_port_is_hier_out(srcport);
         hier_in = dst->message_port_is_hier_in(dstport);
     }
 
+    msg_edge owner_edge;
+    if (src_is_owner || dst_is_owner) {
+        check_valid_msg_port(d_logger, d_debug_logger, src, srcport);
+        check_valid_msg_port(d_logger, d_debug_logger, dst, dstport);
+        owner_edge = msg_edge(
+            msg_endpoint(src_is_owner ? basic_block_sptr() : src, srcport, hier_out),
+            msg_endpoint(dst_is_owner ? basic_block_sptr() : dst, dstport, hier_in));
+        for (const auto& existing : d_hier_msg_edges) {
+            if (existing.src() == owner_edge.src() &&
+                existing.dst() == owner_edge.dst()) {
+                throw std::runtime_error("connect called on already connected edge!");
+            }
+        }
+    }
+
     hier_block2_sptr src_block(cast_to_hier_block2_sptr(src));
     hier_block2_sptr dst_block(cast_to_hier_block2_sptr(dst));
 
-    if (src_block && src.get() != d_owner) {
+    if (src_block && !src_is_owner) {
         d_debug_logger->debug("msg_connect: src is hierarchical, setting parent to {:p}",
                               (void*)this);
         src_block->d_detail->set_parent(this->d_owner);
     }
 
-    if (dst_block && dst.get() != d_owner) {
+    if (dst_block && !dst_is_owner) {
         d_debug_logger->debug("msg_connect: dst is hierarchical, setting parent to {:p}",
                               (void*)this);
         dst_block->d_detail->set_parent(this->d_owner);
@@ -185,8 +216,22 @@ void hier_block2_detail::msg_connect(basic_block_sptr src,
                           dst->identifier(),
                           pmt::write_string(dstport),
                           hier_in);
-    d_fg->connect(msg_endpoint(src, srcport, hier_out),
-                  msg_endpoint(dst, dstport, hier_in));
+    if (src_is_owner || dst_is_owner) {
+        d_hier_msg_edges.push_back(owner_edge);
+    } else {
+        d_fg->connect(msg_endpoint(src, srcport, hier_out),
+                      msg_endpoint(dst, dstport, hier_in));
+    }
+
+    // add non-owner blocks uniquely to list of internal blocks
+    if (!src_is_owner &&
+        std::find(d_blocks.begin(), d_blocks.end(), src) == d_blocks.end()) {
+        d_blocks.push_back(src);
+    }
+    if (!dst_is_owner &&
+        std::find(d_blocks.begin(), d_blocks.end(), dst) == d_blocks.end()) {
+        d_blocks.push_back(dst);
+    }
 }
 
 void hier_block2_detail::msg_disconnect(basic_block_sptr src,
@@ -198,42 +243,63 @@ void hier_block2_detail::msg_disconnect(basic_block_sptr src,
 
     // remove edge for this message connection
     bool hier_in = false, hier_out = false;
-    if (d_owner == src.get()) {
+    const bool src_is_owner = (d_owner == src.get());
+    const bool dst_is_owner = (d_owner == dst.get());
+    if (src_is_owner) {
         hier_out = src->message_port_is_hier_in(srcport);
-    } else if (d_owner == dst.get()) {
+    } else if (dst_is_owner) {
         hier_in = dst->message_port_is_hier_out(dstport);
-        ;
     } else {
         hier_out = src->message_port_is_hier_out(srcport);
         hier_in = dst->message_port_is_hier_in(dstport);
     }
 
-    d_fg->disconnect(msg_endpoint(src, srcport, hier_out),
-                     msg_endpoint(dst, dstport, hier_in));
+    if (src_is_owner || dst_is_owner) {
+        check_valid_msg_port(d_logger, d_debug_logger, src, srcport);
+        check_valid_msg_port(d_logger, d_debug_logger, dst, dstport);
+        const msg_endpoint src_ep(
+            src_is_owner ? basic_block_sptr() : src, srcport, hier_out);
+        const msg_endpoint dst_ep(
+            dst_is_owner ? basic_block_sptr() : dst, dstport, hier_in);
+        bool erased = false;
+        for (auto it = d_hier_msg_edges.begin(); it != d_hier_msg_edges.end(); ++it) {
+            if (it->src() == src_ep && it->dst() == dst_ep) {
+                d_hier_msg_edges.erase(it);
+                erased = true;
+                break;
+            }
+        }
+        if (!erased) {
+            throw std::runtime_error("disconnect called on non-connected edge!");
+        }
+    } else {
+        d_fg->disconnect(msg_endpoint(src, srcport, hier_out),
+                         msg_endpoint(dst, dstport, hier_in));
+    }
 
     hier_block2_sptr src_block(cast_to_hier_block2_sptr(src));
     hier_block2_sptr dst_block(cast_to_hier_block2_sptr(dst));
 
-    if (src_block && src.get() != d_owner) {
+    if (src_block && !src_is_owner) {
         // if the source is hier, we need to resolve the endpoint before calling unsub
-        msg_edge_vector_t edges = src_block->d_detail->d_fg->msg_edges();
-        for (msg_edge_viter_t it = edges.begin(); it != edges.end(); ++it) {
-            if ((*it).dst().block() == src) {
-                src = (*it).src().block();
-                srcport = (*it).src().port();
+        const msg_edge_vector_t& edges = src_block->d_detail->d_hier_msg_edges;
+        for (const auto& edge : edges) {
+            if (!edge.dst().block()) {
+                src = edge.src().block() ? edge.src().block() : src_block;
+                srcport = edge.src().port();
             }
         }
         src_block->d_detail->reset_parent();
     }
 
-    if (dst_block && dst.get() != d_owner) {
+    if (dst_block && !dst_is_owner) {
         // if the destination is hier, we need to resolve the endpoint before calling
         // unsub
-        msg_edge_vector_t edges = dst_block->d_detail->d_fg->msg_edges();
-        for (msg_edge_viter_t it = edges.begin(); it != edges.end(); ++it) {
-            if ((*it).src().block() == dst) {
-                dst = (*it).dst().block();
-                dstport = (*it).dst().port();
+        const msg_edge_vector_t& edges = dst_block->d_detail->d_hier_msg_edges;
+        for (const auto& edge : edges) {
+            if (!edge.src().block()) {
+                dst = edge.dst().block() ? edge.dst().block() : dst_block;
+                dstport = edge.dst().port();
             }
         }
         dst_block->d_detail->reset_parent();
@@ -498,6 +564,7 @@ void hier_block2_detail::disconnect_all()
     reset_hier_blocks_parent();
     d_fg->clear();
     d_blocks.clear();
+    d_hier_msg_edges.clear();
 
     int max_inputs = d_owner->input_signature()->max_streams();
     int max_outputs = d_owner->output_signature()->max_streams();
@@ -544,6 +611,18 @@ void hier_block2_detail::flatten_aux(flat_flowgraph_sptr sfg) const
     // Add my edges to the flow graph, resolving references to actual endpoints
     edge_vector_t edges = d_fg->edges();
     msg_edge_vector_t msg_edges = d_fg->msg_edges();
+    if (!d_hier_msg_edges.empty()) {
+        basic_block_sptr owner = d_owner->shared_from_this();
+        for (const auto& edge : d_hier_msg_edges) {
+            const msg_endpoint src_ep(edge.src().block() ? edge.src().block() : owner,
+                                      edge.src().port(),
+                                      edge.src().is_hier());
+            const msg_endpoint dst_ep(edge.dst().block() ? edge.dst().block() : owner,
+                                      edge.dst().port(),
+                                      edge.dst().is_hier());
+            msg_edges.push_back(msg_edge(src_ep, dst_ep));
+        }
+    }
     edge_viter_t p;
     msg_edge_viter_t q;
 
@@ -743,6 +822,14 @@ void hier_block2_detail::flatten_aux(flat_flowgraph_sptr sfg) const
     std::vector<basic_block_sptr>::const_iterator b; // Because flatten_aux is const
     for (b = d_blocks.begin(); b != d_blocks.end(); b++) {
         tmp.push_back(*b);
+    }
+    for (const auto& edge : d_hier_msg_edges) {
+        if (edge.src().block()) {
+            tmp.push_back(edge.src().block());
+        }
+        if (edge.dst().block()) {
+            tmp.push_back(edge.dst().block());
+        }
     }
 
     // Now add the list of connected input blocks
@@ -969,6 +1056,19 @@ void hier_block2_detail::reset_hier_blocks_parent()
         hb = cast_to_hier_block2_sptr(*b);
         if (hb)
             hb->d_detail->reset_parent(true);
+    }
+
+    for (const auto& edge : d_hier_msg_edges) {
+        if (edge.src().block()) {
+            hb = cast_to_hier_block2_sptr(edge.src().block());
+            if (hb)
+                hb->d_detail->reset_parent(true);
+        }
+        if (edge.dst().block()) {
+            hb = cast_to_hier_block2_sptr(edge.dst().block());
+            if (hb)
+                hb->d_detail->reset_parent(true);
+        }
     }
 
     for (unsigned int i = 0; i < d_inputs.size(); i++) {
