@@ -67,6 +67,9 @@ private:
         d_inputs;                // Multiple internal endpoints per external input
     endpoint_vector_t d_outputs; // Single internal endpoint per external output
     basic_block_vector_t d_blocks;
+    // Message edges touching d_owner store an empty basic_block_sptr for d_owner
+    // to avoid a shared_ptr self-cycle.
+    msg_edge_vector_t d_hier_msg_edges;
 
     gr::logger_ptr d_logger;
     gr::logger_ptr d_debug_logger;

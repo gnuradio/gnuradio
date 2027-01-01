@@ -9,6 +9,8 @@
 #
 
 
+import gc
+import time
 import weakref
 
 from gnuradio import blocks, gr, gr_unittest
@@ -187,6 +189,126 @@ class test_hier_block2_message_connections(gr_unittest.TestCase):
         self.run_top_block()
         self.tb.msg_disconnect(hier, "test", x, "test")
         self.assert_has_num_subscriptions(hier.block, "test", 0)
+
+    def _assert_no_block_leak(self, factory, connect_out=False, connect_in=False, run=True):
+        gc.collect()
+        before = gr.basic_block_ncurrently_allocated()
+        for _ in range(3):
+            tb = gr.top_block()
+            hier = factory()
+            tb.connect(hier)
+            sink = None
+            src = None
+            if connect_out:
+                sink = block_with_message_input()
+                tb.msg_connect(hier, "test", sink, "test")
+            if connect_in:
+                src = block_with_message_output()
+                tb.msg_connect(src, "test", hier, "test")
+            if run:
+                tb.start()
+                tb.stop()
+                tb.wait()
+            del src
+            del sink
+            del hier
+            del tb
+            gc.collect()
+        after = gr.basic_block_ncurrently_allocated()
+        self.assertEqual(after, before)
+
+    def test_no_leak_on_hier_msg_ports(self):
+        class hier_with_stream_and_msg_out(hier_block_with_message_output):
+            def __init__(self):
+                super().__init__()
+                self.src = blocks.null_source(gr.sizeof_float)
+                self.head = blocks.head(gr.sizeof_float, 16)
+                self.snk = blocks.null_sink(gr.sizeof_float)
+                self.connect(self.src, self.head, self.snk)
+
+        class hier_passthrough(gr.hier_block2):
+            def __init__(self):
+                super().__init__(
+                    "hier_passthrough",
+                    gr.io_signature(0, 0, 0),
+                    gr.io_signature(0, 0, 0))
+                self.message_port_register_hier_in("test")
+                self.message_port_register_hier_out("test")
+                self.msg_connect(self, "test", self, "test")
+
+        class outer_hier(gr.hier_block2):
+            def __init__(self):
+                super().__init__(
+                    "outer_hier",
+                    gr.io_signature(0, 0, 0),
+                    gr.io_signature(0, 0, 0))
+                self.message_port_register_hier_out("test")
+                self.inner = hier_with_stream_and_msg_out()
+                self.msg_connect(self.inner, "test", self, "test")
+
+        self._assert_no_block_leak(hier_block_with_message_output, run=False)
+        self._assert_no_block_leak(hier_with_stream_and_msg_out, connect_out=True)
+        self._assert_no_block_leak(hier_block_with_message_input, connect_in=True)
+        self._assert_no_block_leak(hier_block_with_message_inout)
+        self._assert_no_block_leak(hier_passthrough)
+        self._assert_no_block_leak(outer_hier, connect_out=True)
+
+    def test_hier_boundary_msg_validation_and_disconnect_all(self):
+        hier = hier_block_with_message_output()
+        extra = block_with_message_output()
+
+        with self.assertRaises(ValueError):
+            hier.msg_connect(extra, "missing", hier, "test")
+        with self.assertRaises(ValueError):
+            hier.msg_connect(extra, "test", hier, "missing")
+        with self.assertRaises(RuntimeError):
+            hier.msg_connect(hier.block, "test", hier, "test")
+        with self.assertRaises(RuntimeError):
+            hier.msg_disconnect(extra, "test", hier, "test")
+
+        hier.disconnect_all()
+        hier.msg_connect(hier.block, "test", hier, "test")
+        sink = block_with_message_input()
+        self.tb.msg_connect(hier, "test", sink, "test")
+        self.run_top_block()
+        self.assert_has_num_subscriptions(hier.block, "test", 1)
+        self.tb.msg_disconnect(hier, "test", sink, "test")
+        self.assert_has_num_subscriptions(hier.block, "test", 0)
+
+    def test_hier_boundary_msg_delivery(self):
+        class hier_strobe_out(gr.hier_block2):
+            def __init__(self):
+                super().__init__(
+                    "hier_strobe_out",
+                    gr.io_signature(0, 0, 0),
+                    gr.io_signature(0, 0, 0))
+                self.message_port_register_hier_out("test")
+                self.strobe = blocks.message_strobe(pmt.intern("ok"), 10)
+                self.msg_connect(self.strobe, "strobe", self, "test")
+
+        class hier_debug_in(gr.hier_block2):
+            def __init__(self):
+                super().__init__(
+                    "hier_debug_in",
+                    gr.io_signature(0, 0, 0),
+                    gr.io_signature(0, 0, 0))
+                self.message_port_register_hier_in("test")
+                self.dbg = blocks.message_debug(False)
+                self.msg_connect(self, "test", self.dbg, "store")
+
+        hier_out = hier_strobe_out()
+        hier_in = hier_debug_in()
+        self.tb.msg_connect(hier_out, "test", hier_in, "test")
+        self.tb.start()
+        deadline = time.monotonic() + 2.0
+        while hier_in.dbg.num_messages() == 0 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.tb.stop()
+        self.tb.wait()
+        self.assertGreater(hier_in.dbg.num_messages(), 0)
+        self.assertEqual(hier_in.dbg.get_message(0), pmt.intern("ok"))
+        self.tb.msg_disconnect(hier_out, "test", hier_in, "test")
+        self.assert_has_num_subscriptions(hier_out.strobe, "strobe", 0)
 
 
 if __name__ == '__main__':
