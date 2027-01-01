@@ -145,10 +145,14 @@ public:
      * \brief Set the loop damping factor.
      *
      * \details
-     * Set the loop filter's damping factor to \p df. The damping
-     * factor should be sqrt(2)/2.0 for critically damped systems.
-     * Set it to anything else only if you know what you are
-     * doing. It must be a number between 0 and 1.
+     * Set the loop filter's damping factor to \p df. It must be
+     * greater than 0.
+     *
+     * The default is sqrt(2)/2 (about 0.707), which many DSP texts
+     * call critically damped. In control theory a damping factor of
+     * 1 is critically damped, so the default loop is slightly
+     * underdamped: it settles faster, with a small overshoot. Set it
+     * to anything else only if you know what you are doing.
      *
      * When a new damping factor is set, the gains, alpha and beta,
      * of the loop are recalculated by a call to update_gains().

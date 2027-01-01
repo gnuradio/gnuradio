@@ -20,7 +20,11 @@ namespace blocks {
 control_loop::control_loop(float loop_bw, float max_freq, float min_freq)
     : d_phase(0), d_freq(0), d_max_freq(max_freq), d_min_freq(min_freq)
 {
-    // Set the damping factor for a critically damped system
+    // Default damping factor sqrt(2)/2 (about 0.707). Many DSP texts call
+    // this critically damped, but in control theory critical damping is 1,
+    // so the loop is slightly underdamped: it settles faster, with a small
+    // overshoot. Kept at this value since existing loops are tuned for it.
+    // See https://github.com/gnuradio/gnuradio/issues/7153
     d_damping = sqrtf(2.0f) / 2.0f;
 
     // Set the bandwidth, which will then call update_gains()
