@@ -14,6 +14,25 @@ from .Dialogs import SimpleTextDisplay
 from urllib.parse import urljoin, urlparse
 
 
+# Provide cross-platform symbol/emoji fallbacks for the icons in _docs_link
+# ("🗗" and "🌐"). Keep sans-serif first so regular label text uses the
+# user's UI font instead of Latin glyphs from fonts like Symbola or
+# Segoe UI Symbol.
+DOCS_LINK_CSS = b"""
+    .grc-docs-link {
+        font-family: sans-serif,
+                     "Noto Sans Symbols 2",
+                     "Noto Sans Symbols",
+                     "Segoe UI Symbol",
+                     "Apple Symbols",
+                     "Symbola",
+                     "Noto Color Emoji",
+                     "Segoe UI Emoji",
+                     "Apple Color Emoji";
+    }
+"""
+
+
 class PropsDialog(Gtk.Dialog):
     """
     A dialog to set block parameters, view errors, and view documentation.
@@ -74,6 +93,12 @@ class PropsDialog(Gtk.Dialog):
         # TODO: left align
         self._docs_box.add(self._docs_vbox)
         self._docs_link = Gtk.Label(use_markup=True)
+        css_provider = Gtk.CssProvider()
+        css_provider.load_from_data(DOCS_LINK_CSS)
+        style_context = self._docs_link.get_style_context()
+        style_context.add_class('grc-docs-link')
+        style_context.add_provider(
+            css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self._docs_vbox.pack_start(self._docs_link, False, False, 0)
         self._docs_vbox.pack_end(self._docs_text_display, True, True, 0)
         notebook.append_page(self._docs_box, Gtk.Label(label="Documentation"))
@@ -210,6 +235,11 @@ class PropsDialog(Gtk.Dialog):
         self._update_docs_page()
         self._update_generated_code_page()
 
+    def _renderable_icon(self, symbol):
+        """Return symbol if the docs link font fallback list has its glyph."""
+        layout = self._docs_link.create_pango_layout(symbol)
+        return symbol if layout.get_unknown_glyphs_count() == 0 else ""
+
     def _update_docs_page(self):
         """Show documentation from XML and try to display best matching docstring"""
         buf = self._docs_text_display.get_buffer()
@@ -235,10 +265,15 @@ class PropsDialog(Gtk.Dialog):
 
         if suffix:
             url = urljoin(prefix, suffix)
-            icon = "🗗 "
+            icons = [self._renderable_icon("🗗")]
             if urlparse(url).scheme not in ("", "file"):
-                icon += "🌐"
-            self._docs_link.set_markup(f'<a href="{url}">{icon} Visit Documentation Page</a>')
+                icons.append(self._renderable_icon("🌐"))
+            icon_prefix = " ".join(i for i in icons if i)
+            if icon_prefix:
+                icon_prefix += " "
+            self._docs_link.set_markup(
+                f'<a href="{url}">{icon_prefix}Visit Documentation Page</a>'
+            )
         elif self._block.is_connection:
             self._docs_link.set_markup('Connection Properties')
         else:
