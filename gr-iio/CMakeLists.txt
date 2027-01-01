@@ -59,6 +59,19 @@ set(GR_PKG_IIO_EXAMPLES_DIR ${GR_PKG_DATA_DIR}/examples/iio)
 # Begin conditional configuration
 ########################################################################
 if(ENABLE_GR_IIO)
+    ########################################################################
+    # Setup libiio version
+    ########################################################################
+    # Findlibiio.cmake gives no version (it doesn't use pkg-config), so tell
+    # the APIs apart by the header: libiio v1 installs <iio/iio.h>.
+    if(libiio_FOUND)
+        if(EXISTS "${libiio_INCLUDE_DIR}/iio/iio.h")
+            set(LIBIIO_V1 TRUE)
+            message(STATUS "Using libiio v1 (iio/iio.h in ${libiio_INCLUDE_DIR})")
+        else()
+            message(STATUS "Using libiio v0 (iio.h in ${libiio_INCLUDE_DIR})")
+        endif()
+    endif(libiio_FOUND)
 
     ########################################################################
     # Add subdirectories
