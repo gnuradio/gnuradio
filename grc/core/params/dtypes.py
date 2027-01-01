@@ -81,17 +81,16 @@ def validate_name(param, _) -> None:
 @validates('stream_id')
 def validate_stream_id(param, _) -> None:
     value = param.value
-    stream_ids = [
-        block.params['stream_id'].value
+    matching_sinks = [
+        block
         for block in param.parent_flowgraph.iter_enabled_blocks()
-        if isinstance(block, blocks.VirtualSink)
+        if isinstance(block, blocks.VirtualSink) and block.stream_id == value
     ]
-    # Check that the virtual sink's stream id is unique
-    if isinstance(param.parent_block, blocks.VirtualSink) and stream_ids.count(value) >= 2:
-        # Id should only appear once, or zero times if block is disabled
-        raise ValidateError('Stream ID "{}" is not unique.'.format(value))
-    # Check that the virtual source's steam id is found
-    elif isinstance(param.parent_block, blocks.VirtualSource) and value not in stream_ids:
+    # Only message ports support multiple senders on the same ID.
+    if isinstance(param.parent_block, blocks.VirtualSink) and len(matching_sinks) > 1:
+        if any(sink.sinks[0].domain != 'message' for sink in matching_sinks):
+            raise ValidateError('Stream ID "{}" is not unique.'.format(value))
+    elif isinstance(param.parent_block, blocks.VirtualSource) and not matching_sinks:
         raise ValidateError('Stream ID "{}" is not found.'.format(value))
 
 
