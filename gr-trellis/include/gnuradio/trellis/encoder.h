@@ -22,6 +22,12 @@ namespace trellis {
 /*!
  * \brief Convolutional encoder.
  * \ingroup trellis_coding_blk
+ *
+ * \details
+ * With a positive block length \p K, the encoder works blockwise: it returns to
+ * the initial state \p ST at the start of every block of \p K input symbols, and
+ * an incomplete block at the end of the stream is dropped. Otherwise, the state
+ * is carried over the whole stream.
  */
 template <class IN_T, class OUT_T>
 class TRELLIS_API encoder : virtual public sync_block

@@ -51,7 +51,7 @@ templates:
     callbacks:
     - set_FSM(trellis.fsm(${fsm_args}))
     - set_ST(${init_state})
-    - set_K(${blocklength})
+    - set_K(${blocklength} if ${blockwise} else 0)
 
 documentation: |-
     The fsm arguments are passed directly to the trellis.fsm() constructor.
