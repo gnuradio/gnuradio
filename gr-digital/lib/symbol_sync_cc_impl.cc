@@ -12,6 +12,7 @@
 #include "symbol_sync_cc_impl.h"
 #include <gnuradio/io_signature.h>
 #include <gnuradio/math.h>
+#include <iterator>
 #include <numeric>
 #include <stdexcept>
 
@@ -253,10 +254,10 @@ bool symbol_sync_cc_impl::find_sync_tag(uint64_t nitems_rd,
 
             // Look for a clock_est tag at the same offset,
             // as we prefer clock_est tags
-            for (t2 = ++t; t2 != d_new_tags.end(); ++t2) {
+            for (t2 = std::next(t); t2 != d_new_tags.end(); ++t2) {
                 if (t2->offset > t->offset) // search finished
                     break;
-                if (!pmt::eq(t->key, d_clock_est_key)) // not a clock_est
+                if (!pmt::eq(t2->key, d_clock_est_key)) // not a clock_est
                     continue;
                 // Found a clock_est tag at the same offset
                 tag_offset = t2->offset;
@@ -284,13 +285,13 @@ bool symbol_sync_cc_impl::find_sync_tag(uint64_t nitems_rd,
             continue;
         }
 
-        if (t->offset == soffset && timing_offset < 0.0f) {
+        if (tag_offset == soffset && timing_offset < 0.0f) {
             // already handled times earlier than this previously
             found = false;
             continue;
         }
 
-        if (t->offset == eoffset && timing_offset >= 0.0f) {
+        if (tag_offset == eoffset && timing_offset >= 0.0f) {
             // handle times greater than this later
             found = false;
             break;
