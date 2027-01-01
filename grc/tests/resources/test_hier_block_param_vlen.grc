@@ -1,0 +1,24 @@
+options:
+  parameters: {id: test_hier_block_param_vlen, generate_options: hb, output_language: python, title: Hier block param vlen,
+               category: '[GRC Hier Blocks]', run: 'True', run_options: run, author: '',
+               description: '', hier_block_src_path: '.:', max_nouts: '0',
+               realtime_scheduling: '', run_command: '{python} -u {filename}'}
+  states: {coordinate: [8, 8], rotation: 0, state: enabled}
+blocks:
+- {name: v, id: parameter, parameters: {value: '4', type: intx, label: v, hide: none, short_id: '', comment: ''}, states: {coordinate: [0, 100], rotation: 0, state: enabled}}
+- name: pad_source_0
+  id: pad_source
+  parameters: {label: in, num_streams: '1', optional: 'False', type: float, vlen: v}
+  states: {coordinate: [0, 200], rotation: 0, state: enabled}
+- name: blocks_copy_0
+  id: blocks_copy
+  parameters: {type: float, vlen: v, enabled: 'True', showports: 'False', affinity: '', alias: '', comment: '', maxoutbuf: '0', minoutbuf: '0'}
+  states: {coordinate: [150, 200], rotation: 0, state: enabled}
+- name: pad_sink_0
+  id: pad_sink
+  parameters: {label: out, num_streams: '1', optional: 'False', type: float, vlen: v}
+  states: {coordinate: [300, 200], rotation: 0, state: enabled}
+connections:
+- [pad_source_0, '0', blocks_copy_0, '0']
+- [blocks_copy_0, '0', pad_sink_0, '0']
+metadata: {file_format: 1}
