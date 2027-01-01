@@ -59,10 +59,11 @@ void basic_block::set_block_alias(std::string name)
     // Only keep one alias'd name around for each block. If we don't
     // have an alias, add it; if we do, update the entry in the
     // registry.
-    if (alias_set())
+    if (alias_set()) {
         global_block_registry.update_symbolic_name(this, name);
-    else
+    } else {
         global_block_registry.register_symbolic_name(this, name);
+    }
 
     // set the block's alias
     d_symbol_alias = name;
@@ -149,9 +150,10 @@ void basic_block::message_port_sub(pmt::pmt_t port_id, pmt::pmt_t target)
     pmt::pmt_t currlist = pmt::dict_ref(d_message_subscribers, port_id, pmt::PMT_NIL);
 
     // ignore re-adds of the same target
-    if (!pmt::list_has(currlist, target))
+    if (!pmt::list_has(currlist, target)) {
         d_message_subscribers = pmt::dict_add(
             d_message_subscribers, port_id, pmt::list_add(currlist, target));
+    }
 }
 
 void basic_block::message_port_unsub(pmt::pmt_t port_id, pmt::pmt_t target)

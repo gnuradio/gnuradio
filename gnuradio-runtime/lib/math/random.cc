@@ -171,10 +171,11 @@ float random::laplacian()
 float random::impulse(float factor = 5)
 {
     float z = -GR_M_SQRT2 * logf(ran1());
-    if (fabsf(z) <= factor)
+    if (fabsf(z) <= factor) {
         return 0.0;
-    else
+    } else {
         return z;
+    }
 }
 
 gr_complex random::rayleigh_complex() { return gr_complex(gasdev(), gasdev()); }

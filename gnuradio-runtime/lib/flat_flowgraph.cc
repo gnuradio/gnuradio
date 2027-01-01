@@ -98,8 +98,9 @@ void flat_flowgraph::allocate_block_detail(basic_block_sptr block)
              blk != downstream_blocks.end();
              blk++) {
             block_sptr dgrblock = cast_to_block_sptr(*blk);
-            if (!dgrblock)
+            if (!dgrblock) {
                 throw std::runtime_error("allocate_buffer found non-gr::block");
+            }
 
 #ifdef BUFFER_DEBUG
             d_logger->debug("      DWNSTRM BLOCK: {:s}", dgrblock->identifier());
@@ -168,8 +169,9 @@ void flat_flowgraph::check_fanout_buffer_types()
     for (const edge& e : d_edges) {
         auto inserted =
             first_consumer.emplace(std::make_pair(e.src().block(), e.src().port()), e);
-        if (inserted.second)
+        if (inserted.second) {
             continue;
+        }
 
         const edge& first = inserted.first->second;
         buffer_type first_type =
@@ -177,8 +179,9 @@ void flat_flowgraph::check_fanout_buffer_types()
                 first.dst().port());
         buffer_type this_type =
             e.dst().block()->input_signature()->stream_buffer_type(e.dst().port());
-        if (first_type == this_type)
+        if (first_type == this_type) {
             continue;
+        }
 
         auto error = fmt::format(
             "Output port {} of block {} feeds inputs with different buffer types: "
@@ -198,8 +201,9 @@ void flat_flowgraph::check_fanout_buffer_types()
 void flat_flowgraph::connect_block_inputs(basic_block_sptr block)
 {
     block_sptr grblock = cast_to_block_sptr(block);
-    if (!grblock)
+    if (!grblock) {
         throw std::runtime_error("connect_block_inputs found non-gr::block");
+    }
 
     // Get its detail and edges that feed into it
     block_detail_sptr detail = grblock->detail();
@@ -213,8 +217,9 @@ void flat_flowgraph::connect_block_inputs(basic_block_sptr block)
         int src_port = e->src().port();
         basic_block_sptr src_block = e->src().block();
         block_sptr src_grblock = cast_to_block_sptr(src_block);
-        if (!src_grblock)
+        if (!src_grblock) {
             throw std::runtime_error("connect_block_inputs found non-gr::block");
+        }
 
         // In order to determine the buffer's transfer type, we need to examine both
         // the upstream and the downstream buffer_types
@@ -341,9 +346,12 @@ void flat_flowgraph::merge_connections(flat_flowgraph_sptr old_ffg)
         d_debug_logger->debug("merge: testing old edge {:s}...", old_edge->identifier());
 
         edge_viter_t new_edge;
-        for (new_edge = d_edges.begin(); new_edge != d_edges.end(); new_edge++)
-            if (new_edge->src() == old_edge->src() && new_edge->dst() == old_edge->dst())
+        for (new_edge = d_edges.begin(); new_edge != d_edges.end(); new_edge++) {
+            if (new_edge->src() == old_edge->src() &&
+                new_edge->dst() == old_edge->dst()) {
                 break;
+            }
+        }
 
         if (new_edge == d_edges.end()) { // not found in new edge list
             d_debug_logger->debug("not in new edge list");
@@ -380,8 +388,9 @@ void flat_flowgraph::merge_connections(flat_flowgraph_sptr old_ffg)
                 block_detail_sptr src_detail = src_block->detail();
                 buffer_sptr src_buffer = src_detail->output(edge.src().port());
                 buffer_reader_sptr old_reader;
-                if (i < detail->ninputs()) // Don't exceed what the original detail has
+                if (i < detail->ninputs()) { // Don't exceed what the original detail has
                     old_reader = detail->input(i);
+                }
 
                 // If there's a match, use it
                 if (old_reader && (src_buffer == old_reader->buffer())) {
@@ -455,23 +464,26 @@ void flat_flowgraph::setup_buffer_alignment(block_sptr block)
 std::string flat_flowgraph::edge_list()
 {
     std::stringstream s;
-    for (edge_viter_t e = d_edges.begin(); e != d_edges.end(); e++)
+    for (edge_viter_t e = d_edges.begin(); e != d_edges.end(); e++) {
         s << (*e) << std::endl;
+    }
     return s.str();
 }
 
 std::string flat_flowgraph::msg_edge_list()
 {
     std::stringstream s;
-    for (msg_edge_viter_t e = d_msg_edges.begin(); e != d_msg_edges.end(); e++)
+    for (msg_edge_viter_t e = d_msg_edges.begin(); e != d_msg_edges.end(); e++) {
         s << (*e) << std::endl;
+    }
     return s.str();
 }
 
 void flat_flowgraph::dump()
 {
-    for (edge_viter_t e = d_edges.begin(); e != d_edges.end(); e++)
+    for (edge_viter_t e = d_edges.begin(); e != d_edges.end(); e++) {
         d_logger->info(" edge: {}", (*e).identifier());
+    }
 
     for (basic_block_viter_t p = d_blocks.begin(); p != d_blocks.end(); p++) {
         d_logger->info(" block: {}", (*p)->identifier());
@@ -578,8 +590,9 @@ void flat_flowgraph::enable_pc_rpc()
         basic_block_viter_t p;
         for (p = d_blocks.begin(); p != d_blocks.end(); p++) {
             block_sptr block = cast_to_block_sptr(*p);
-            if (!block->is_pc_rpc_set())
+            if (!block->is_pc_rpc_set()) {
                 block->setup_pc_rpc();
+            }
         }
     }
 #endif /* GR_PERFORMANCE_COUNTERS */

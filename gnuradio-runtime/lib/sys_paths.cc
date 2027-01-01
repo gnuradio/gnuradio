@@ -26,8 +26,9 @@ std::filesystem::path tmp()
 
     // second case, try P_tmpdir when its defined
 #ifdef P_tmpdir
-    if (P_tmpdir)
+    if (P_tmpdir) {
         return { P_tmpdir };
+    }
 #endif /*P_tmpdir*/
 
     // fall-through case, nothing worked

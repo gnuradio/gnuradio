@@ -66,8 +66,9 @@ static int min_available_space(block* m,
 #endif
 
     int min_space = std::numeric_limits<int>::max();
-    if (min_noutput_items == 0)
+    if (min_noutput_items == 0) {
         min_noutput_items = 1;
+    }
     for (int i = output_idx; i < d->noutputs(); i++) {
         buffer_sptr out_buf = d->output(i);
         gr::thread::scoped_lock guard(*out_buf->mutex());
@@ -79,8 +80,9 @@ static int min_available_space(block* m,
             avail_n = std::max(avail_n, space_avail);
         }
         int best_n = round_down(out_buf->bufsize() / 2, output_multiple);
-        if (best_n < min_noutput_items)
+        if (best_n < min_noutput_items) {
             throw std::runtime_error("Buffer too small for min_noutput_items");
+        }
         int n = std::min(avail_n, best_n);
         if (n < min_noutput_items) { // We're blocked on output.
             LOG(std::ostringstream msg;
@@ -146,22 +148,25 @@ static bool propagate_tags(block::tag_propagation_policy_t policy,
 
             if (out_buf.empty()) {
                 out_buf.reserve(d->noutputs());
-                for (int o = 0; o < d->noutputs(); o++)
+                for (int o = 0; o < d->noutputs(); o++) {
                     out_buf.push_back(d->output(o));
+                }
             }
 
             std::vector<tag_t>::iterator t;
             if (rrate == 1.0) {
                 for (t = rtags.begin(); t != rtags.end(); t++) {
-                    for (int o = 0; o < d->noutputs(); o++)
+                    for (int o = 0; o < d->noutputs(); o++) {
                         out_buf[o]->add_item_tag(*t);
+                    }
                 }
             } else if (use_fp_rrate) {
                 for (t = rtags.begin(); t != rtags.end(); t++) {
                     tag_t new_tag = *t;
                     new_tag.offset = std::llround((double)new_tag.offset * rrate);
-                    for (int o = 0; o < d->noutputs(); o++)
+                    for (int o = 0; o < d->noutputs(); o++) {
                         out_buf[o]->add_item_tag(new_tag);
+                    }
                 }
             } else {
                 mpz_class offset;
@@ -176,8 +181,9 @@ static bool propagate_tags(block::tag_propagation_policy_t policy,
                                &new_tag.offset);
                     offset = offset * mp_rrate + one_half;
                     new_tag.offset = offset.get_ui();
-                    for (int o = 0; o < d->noutputs(); o++)
+                    for (int o = 0; o < d->noutputs(); o++) {
                         out_buf[o]->add_item_tag(new_tag);
+                    }
                 }
             }
         }
@@ -295,8 +301,9 @@ block_executor::state block_executor::run_one_iteration()
         noutput_items = std::min(noutput_items, max_noutput_items);
         LOG(std::ostringstream msg; msg << "source:  noutput_items = " << noutput_items;
             GR_LOG_INFO(d_debug_logger, msg.str()););
-        if (noutput_items == -1) // we're done
+        if (noutput_items == -1) { // we're done
             goto were_done;
+        }
 
         if (noutput_items == 0) { // we're output blocked
             LOG(std::ostringstream msg; msg << m << " -- BLKD_OUT";
@@ -353,8 +360,9 @@ block_executor::state block_executor::run_one_iteration()
                 msg << m << " -- d_input_done[" << i << "] = " << d_input_done[i];
                 GR_LOG_INFO(d_debug_logger, msg.str()););
 
-            if (d_ninput_items[i] < m->output_multiple() && d_input_done[i])
+            if (d_ninput_items[i] < m->output_multiple() && d_input_done[i]) {
                 goto were_done;
+            }
 
             max_items_avail = std::max(max_items_avail, d_ninput_items[i]);
 
@@ -439,8 +447,9 @@ block_executor::state block_executor::run_one_iteration()
             msg << "  noutput_items = " << noutput_items;
             GR_LOG_INFO(d_debug_logger, msg.str());
         }
-        if (noutput_items == -1) // we're done
+        if (noutput_items == -1) { // we're done
             goto were_done;
+        }
 
         if (noutput_items == 0) { // we're output blocked
             LOG(std::ostringstream msg; msg << m << " -- BLKD_OUT";
@@ -476,11 +485,13 @@ block_executor::state block_executor::run_one_iteration()
             int reqd_noutput_items = m->fixed_rate_ninput_to_noutput(max_items_avail);
 
             // only test this if we specifically set the output_multiple
-            if (m->output_multiple_set())
+            if (m->output_multiple_set()) {
                 reqd_noutput_items = round_down(reqd_noutput_items, m->output_multiple());
+            }
 
-            if (reqd_noutput_items > 0 && reqd_noutput_items <= noutput_items)
+            if (reqd_noutput_items > 0 && reqd_noutput_items <= noutput_items) {
                 noutput_items = reqd_noutput_items;
+            }
 
             // if we need this many outputs, overrule the max_noutput_items setting
             max_noutput_items = std::max(m->output_multiple(), max_noutput_items);
@@ -530,8 +541,9 @@ block_executor::state block_executor::run_one_iteration()
         // didn't overflow on the input.
         int i;
         for (i = 0; i < d->ninputs(); i++) {
-            if (d_ninput_items_required[i] > d_ninput_items[i]) // not enough
+            if (d_ninput_items_required[i] > d_ninput_items[i]) { // not enough
                 break;
+            }
 
             if (d_ninput_items_required[i] < 0) {
                 std::ostringstream msg;
@@ -569,8 +581,9 @@ block_executor::state block_executor::run_one_iteration()
                 }
             }
 
-            if (d_input_done[i]) // If the upstream block is done, we're done
+            if (d_input_done[i]) { // If the upstream block is done, we're done
                 goto were_done;
+            }
 
             // Is it possible to ever fulfill this request?
             if (d_ninput_items_required[i] > in_buf->max_possible_items_available()) {
@@ -612,12 +625,14 @@ block_executor::state block_executor::run_one_iteration()
         }
 
         // determine where to start looking for new tags
-        for (int i = 0; i < d->ninputs(); i++)
+        for (int i = 0; i < d->ninputs(); i++) {
             d_start_nitems_read[i] = d->nitems_read(i);
+        }
 
 #ifdef GR_PERFORMANCE_COUNTERS
-        if (d_use_pc)
+        if (d_use_pc) {
             d->start_perf_counters();
+        }
 #endif /* GR_PERFORMANCE_COUNTERS */
 
         // Do the actual work of the block
@@ -625,8 +640,9 @@ block_executor::state block_executor::run_one_iteration()
             m->general_work(noutput_items, d_ninput_items, d_input_items, d_output_items);
 
 #ifdef GR_PERFORMANCE_COUNTERS
-        if (d_use_pc)
+        if (d_use_pc) {
             d->stop_perf_counters(noutput_items, n);
+        }
 #endif /* GR_PERFORMANCE_COUNTERS */
 
         LOG(std::ostringstream msg;
@@ -674,12 +690,14 @@ block_executor::state block_executor::run_one_iteration()
             // rrate = ((double)(m->nitems_written(0))) / ((double)m->nitems_read(0));
             // if(rrate > 0.0)
             //  m->set_relative_rate(rrate);
-            if ((n > 0) && (d->consumed() > 0))
+            if ((n > 0) && (d->consumed() > 0)) {
                 m->set_relative_rate((uint64_t)n, (uint64_t)d->consumed());
+            }
         }
 
-        if (d->d_produce_or > 0) // block produced something
+        if (d->d_produce_or > 0) { // block produced something
             return READY;
+        }
 
         // We didn't produce any output even though we called general_work.
         // We have (most likely) consumed some input.

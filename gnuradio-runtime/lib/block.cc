@@ -38,8 +38,9 @@ static int min_output_bufsize(const block_detail_sptr& detail)
 {
     unsigned int nitems = std::numeric_limits<int>::max();
     for (int i = 0; i < detail->noutputs(); i++) {
-        if (detail->output(i))
+        if (detail->output(i)) {
             nitems = std::min(nitems, detail->output(i)->bufsize());
+        }
     }
     return static_cast<int>(nitems);
 }
@@ -107,8 +108,9 @@ unsigned block::sample_delay(int which) const { return d_attr_delay; }
 void block::forecast(int noutput_items, gr_vector_int& ninput_items_required)
 {
     unsigned ninputs = ninput_items_required.size();
-    for (unsigned i = 0; i < ninputs; i++)
+    for (unsigned i = 0; i < ninputs; i++) {
         ninput_items_required[i] = noutput_items + history() - 1;
+    }
 }
 
 // default implementation
@@ -119,8 +121,9 @@ bool block::stop() { return true; }
 
 void block::set_output_multiple(int multiple)
 {
-    if (multiple < 1)
+    if (multiple < 1) {
         throw std::invalid_argument("block::set_output_multiple");
+    }
 
     d_output_multiple_set = true;
     d_output_multiple = multiple;
@@ -128,8 +131,9 @@ void block::set_output_multiple(int multiple)
 
 void block::set_alignment(int multiple)
 {
-    if (multiple < 1)
+    if (multiple < 1) {
         throw std::invalid_argument("block::set_alignment_multiple");
+    }
 
     d_output_multiple = multiple;
 }
@@ -138,8 +142,9 @@ void block::set_unaligned(int na)
 {
     // unaligned value must be less than 0 and it doesn't make sense
     // that it's larger than the alignment value.
-    if ((na < 0) || (na > d_output_multiple))
+    if ((na < 0) || (na > d_output_multiple)) {
         throw std::invalid_argument("block::set_unaligned");
+    }
 
     d_unaligned = na;
 }
@@ -148,9 +153,10 @@ void block::set_is_unaligned(bool u) { d_is_unaligned = u; }
 
 void block::set_relative_rate(double relative_rate)
 {
-    if (relative_rate <= 0.0)
+    if (relative_rate <= 0.0) {
         throw std::invalid_argument(
             "block::set_relative_rate: relative rate must be > 0.0");
+    }
 
     d_relative_rate = relative_rate;
     d_mp_relative_rate = mpq_class(relative_rate);
@@ -158,9 +164,10 @@ void block::set_relative_rate(double relative_rate)
 
 void block::set_inverse_relative_rate(double inverse_relative_rate)
 {
-    if (inverse_relative_rate <= 0.0)
+    if (inverse_relative_rate <= 0.0) {
         throw std::invalid_argument(
             "block::set_inverse_relative_rate: inverse relative rate must be > 0.0");
+    }
 
     mpq_class inv_rr_q(inverse_relative_rate);
     set_relative_rate((uint64_t)inv_rr_q.get_den().get_ui(),
@@ -170,13 +177,15 @@ void block::set_inverse_relative_rate(double inverse_relative_rate)
 void block::set_relative_rate(uint64_t interpolation, uint64_t decimation)
 {
     mpz_class interp, decim;
-    if (interpolation < 1)
+    if (interpolation < 1) {
         throw std::invalid_argument(
             "block::set_relative_rate: interpolation rate cannot be 0");
+    }
 
-    if (decimation < 1)
+    if (decimation < 1) {
         throw std::invalid_argument(
             "block::set_relative_rate: decimation rate cannot be 0");
+    }
 
     mpz_import(interp.get_mpz_t(), 1, 1, sizeof(interpolation), 0, 0, &interpolation);
     mpz_import(decim.get_mpz_t(), 1, 1, sizeof(decimation), 0, 0, &decimation);
@@ -304,9 +313,10 @@ int block::max_noutput_items() { return d_max_noutput_items; }
 
 void block::set_max_noutput_items(int m)
 {
-    if (m <= 0)
+    if (m <= 0) {
         throw std::runtime_error("block::set_max_noutput_items: value for "
                                  "max_noutput_items must be greater than 0.");
+    }
 
     d_max_noutput_items = m;
     d_max_noutput_items_set = true;
@@ -353,16 +363,19 @@ int block::set_thread_priority(int priority)
 
 void block::expand_minmax_buffer(int port)
 {
-    if ((size_t)port >= d_max_output_buffer.size())
+    if ((size_t)port >= d_max_output_buffer.size()) {
         set_max_output_buffer(port, -1);
-    if ((size_t)port >= d_min_output_buffer.size())
+    }
+    if ((size_t)port >= d_min_output_buffer.size()) {
         set_min_output_buffer(port, -1);
+    }
 }
 
 long block::max_output_buffer(size_t i)
 {
-    if (i >= d_max_output_buffer.size())
+    if (i >= d_max_output_buffer.size()) {
         throw std::invalid_argument("basic_block::max_output_buffer: port out of range.");
+    }
     return d_max_output_buffer[i];
 }
 
@@ -375,16 +388,18 @@ void block::set_max_output_buffer(long max_output_buffer)
 
 void block::set_max_output_buffer(int port, long max_output_buffer)
 {
-    if ((size_t)port >= d_max_output_buffer.size())
+    if ((size_t)port >= d_max_output_buffer.size()) {
         d_max_output_buffer.push_back(max_output_buffer);
-    else
+    } else {
         d_max_output_buffer[port] = max_output_buffer;
+    }
 }
 
 long block::min_output_buffer(size_t i)
 {
-    if (i >= d_min_output_buffer.size())
+    if (i >= d_min_output_buffer.size()) {
         throw std::invalid_argument("basic_block::min_output_buffer: port out of range.");
+    }
     return d_min_output_buffer[i];
 }
 
@@ -399,10 +414,11 @@ void block::set_min_output_buffer(long min_output_buffer)
 
 void block::set_min_output_buffer(int port, long min_output_buffer)
 {
-    if ((size_t)port >= d_min_output_buffer.size())
+    if ((size_t)port >= d_min_output_buffer.size()) {
         d_min_output_buffer.push_back(min_output_buffer);
-    else
+    } else {
         d_min_output_buffer[port] = min_output_buffer;
+    }
 }
 
 void block::set_blkd_input_timer_value(unsigned int value)
@@ -439,8 +455,9 @@ void block::allocate_detail(int ninputs,
         // For a capped port, allocate_buffer() left this port's constrained
         // request in d_max_noutput_items; read it before the next port
         // overwrites it.
-        if (capped && !user_set_max_noutput)
+        if (capped && !user_set_max_noutput) {
             max_output_buffer_cap = std::min(max_output_buffer_cap, d_max_noutput_items);
+        }
 
         // Update the block's max_output_buffer based on what was actually allocated.
         if ((max_output_buffer(i) != static_cast<long>(buffer->bufsize())) &&
@@ -460,10 +477,11 @@ void block::allocate_detail(int ninputs,
     // allocated, and leave d_max_noutput_items_set false so the scheduler keeps
     // applying the top_block maximum.
     if (noutputs > 0 && !user_set_max_noutput) {
-        if (max_output_buffer_cap != std::numeric_limits<int>::max())
+        if (max_output_buffer_cap != std::numeric_limits<int>::max()) {
             set_max_noutput_items(max_output_buffer_cap);
-        else
+        } else {
             d_max_noutput_items = min_output_bufsize(detail);
+        }
     }
 
     // Store the block_detail that was created above
@@ -494,8 +512,9 @@ block::replace_buffer(size_t src_port, size_t dst_port, block_sptr block_owner)
     // The replacement may be larger than the buffer allocated first, so the
     // value must be allowed to grow, but not past another port's bufsize().
     // Skipped for user-set and max_output_buffer caps.
-    if (!is_set_max_noutput_items())
+    if (!is_set_max_noutput_items()) {
         d_max_noutput_items = min_output_bufsize(detail_);
+    }
 
     return new_buffer;
 }
@@ -517,8 +536,9 @@ buffer_sptr block::allocate_buffer(size_t port,
     int nitems = s_fixed_buffer_size * 2 / item_size;
 
     // Make sure there are at least twice the output_multiple no. of items
-    if (nitems < 2 * output_multiple()) // Note: this means output_multiple()
-        nitems = 2 * output_multiple(); // can't be changed by block dynamically
+    if (nitems < 2 * output_multiple()) { // Note: this means output_multiple()
+        nitems = 2 * output_multiple();   // can't be changed by block dynamically
+    }
 
     // Limit buffer size if indicated
     if (max_output_buffer(port) > 0) {
@@ -526,15 +546,17 @@ buffer_sptr block::allocate_buffer(size_t port,
         // << "\n";
         nitems = std::min((long)nitems, (long)max_output_buffer(port));
         nitems -= nitems % output_multiple();
-        if (nitems < 1)
+        if (nitems < 1) {
             throw std::runtime_error("problems allocating a buffer with the given max "
                                      "output buffer constraint!");
+        }
     } else if (min_output_buffer(port) > 0) {
         nitems = std::max((long)nitems, (long)min_output_buffer(port));
         nitems -= nitems % output_multiple();
-        if (nitems < 1)
+        if (nitems < 1) {
             throw std::runtime_error("problems allocating a buffer with the given min "
                                      "output buffer constraint!");
+        }
     }
 
     // If any downstream blocks are decimators and/or have a large output_multiple,
@@ -590,8 +612,9 @@ buffer_sptr block::allocate_buffer(size_t port,
     // A max output buffer is a latency cap, and the allocation may round up
     // past it. Leave the constrained request for allocate_detail(), which
     // takes the minimum across ports.
-    if (max_output_buffer(port) > 0 && !is_set_max_noutput_items())
+    if (max_output_buffer(port) > 0 && !is_set_max_noutput_items()) {
         d_max_noutput_items = nitems;
+    }
 
     return buf;
 }
@@ -860,10 +883,11 @@ void block::notify_msg_neighbors()
 
 bool block::finished()
 {
-    if (detail()->ninputs() != 0)
+    if (detail()->ninputs() != 0) {
         return false;
-    else
+    } else {
         return d_finished;
+    }
 }
 
 

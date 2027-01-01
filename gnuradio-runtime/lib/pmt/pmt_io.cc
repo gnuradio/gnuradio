@@ -20,10 +20,10 @@ static void write_list_tail(pmt_t obj, std::ostream& port)
     write(car(obj), port); // write the car
     obj = cdr(obj);        // step to cdr
 
-    if (is_null(obj)) // ()
+    if (is_null(obj)) { // ()
         port << ")";
 
-    else if (is_pair(obj)) { // normal list
+    } else if (is_pair(obj)) { // normal list
         port << " ";
         write_list_tail(obj, port);
     } else { // dotted pair
@@ -36,24 +36,26 @@ static void write_list_tail(pmt_t obj, std::ostream& port)
 void write(pmt_t obj, std::ostream& port)
 {
     if (is_bool(obj)) {
-        if (is_true(obj))
+        if (is_true(obj)) {
             port << "#t";
-        else
+        } else {
             port << "#f";
+        }
     } else if (is_symbol(obj)) {
         port << symbol_to_string(obj);
     } else if (is_number(obj)) {
-        if (is_integer(obj))
+        if (is_integer(obj)) {
             port << to_long(obj);
-        else if (is_uint64(obj))
+        } else if (is_uint64(obj)) {
             port << to_uint64(obj);
-        else if (is_real(obj))
+        } else if (is_real(obj)) {
             port << to_double(obj);
-        else if (is_complex(obj)) {
+        } else if (is_complex(obj)) {
             std::complex<double> c = to_complex(obj);
             port << c.real() << '+' << c.imag() << 'i';
-        } else
+        } else {
             goto error;
+        }
     } else if (is_null(obj)) {
         port << "()";
     } else if (is_pair(obj)) {
@@ -64,8 +66,9 @@ void write(pmt_t obj, std::ostream& port)
         size_t len = length(obj);
         if (len > 0) {
             port << tuple_ref(obj, 0);
-            for (size_t i = 1; i < len; i++)
+            for (size_t i = 1; i < len; i++) {
                 port << " " << tuple_ref(obj, i);
+            }
         }
         port << "}";
     } else if (is_vector(obj)) {
@@ -73,8 +76,9 @@ void write(pmt_t obj, std::ostream& port)
         size_t len = length(obj);
         if (len > 0) {
             port << vector_ref(obj, 0);
-            for (size_t i = 1; i < len; i++)
+            for (size_t i = 1; i < len; i++) {
                 port << " " << vector_ref(obj, i);
+            }
         }
         port << ")";
     } else if (is_dict(obj)) {
@@ -87,8 +91,9 @@ void write(pmt_t obj, std::ostream& port)
         if (len) {
             pmt_uniform_vector* uv = static_cast<pmt_uniform_vector*>(obj.get());
             port << uv->string_ref(0);
-            for (size_t i = 1; i < len; i++)
+            for (size_t i = 1; i < len; i++) {
                 port << " " << uv->string_ref(i);
+            }
         }
         port << "]";
     } else {

@@ -45,8 +45,9 @@ void* pmt_pool::malloc()
     item* p;
 
     if (d_max_items != 0) {
-        while (d_n_items >= d_max_items)
+        while (d_n_items >= d_max_items) {
             d_cond.wait(guard);
+        }
     }
 
     if (d_freelist) { // got something?
@@ -82,8 +83,9 @@ void* pmt_pool::malloc()
 
 void pmt_pool::free(void* foo)
 {
-    if (!foo)
+    if (!foo) {
         return;
+    }
 
     scoped_lock guard(d_mutex);
 
@@ -91,8 +93,9 @@ void pmt_pool::free(void* foo)
     p->d_next = d_freelist;
     d_freelist = p;
     d_n_items--;
-    if (d_max_items != 0)
+    if (d_max_items != 0) {
         d_cond.notify_one();
+    }
 }
 
 } /* namespace pmt */

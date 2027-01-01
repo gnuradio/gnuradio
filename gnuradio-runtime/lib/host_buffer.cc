@@ -58,8 +58,9 @@ host_buffer::host_buffer(int nitems,
       d_device_base(nullptr)
 {
     gr::configure_default_loggers(d_logger, d_debug_logger, "host_buffer");
-    if (!allocate_buffer(nitems))
+    if (!allocate_buffer(nitems)) {
         throw std::bad_alloc();
+    }
 }
 
 host_buffer::~host_buffer() {}

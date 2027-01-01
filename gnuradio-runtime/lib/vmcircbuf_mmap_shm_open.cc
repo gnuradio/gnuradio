@@ -71,8 +71,9 @@ vmcircbuf_mmap_shm_open::vmcircbuf_mmap_shm_open(size_t size) : gr::vmcircbuf(si
 
         if (shm_fd == -1) {
             if (errno ==
-                EEXIST) // Named segment already exists (shouldn't happen).  Try again
+                EEXIST) { // Named segment already exists (shouldn't happen).  Try again
                 continue;
+            }
 
             d_logger->error("shm_open [{:s}] failed", seg_name.string());
             throw std::runtime_error("gr::vmcircbuf_mmap_shm_open");
@@ -153,8 +154,9 @@ gr::vmcircbuf_factory* vmcircbuf_mmap_shm_open_factory::s_the_factory = 0;
 
 gr::vmcircbuf_factory* vmcircbuf_mmap_shm_open_factory::singleton()
 {
-    if (s_the_factory)
+    if (s_the_factory) {
         return s_the_factory;
+    }
 
     s_the_factory = new gr::vmcircbuf_mmap_shm_open_factory();
     return s_the_factory;

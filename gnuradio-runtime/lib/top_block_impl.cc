@@ -93,12 +93,14 @@ void top_block_impl::start(int max_noutput_items)
 
     d_max_noutput_items = max_noutput_items;
 
-    if (d_state != IDLE)
+    if (d_state != IDLE) {
         throw std::runtime_error("top_block::start: top block already running or wait() "
                                  "not called after previous stop()");
+    }
 
-    if (d_lock_count > 0)
+    if (d_lock_count > 0) {
         throw std::runtime_error("top_block::start: can't start with flow graph locked");
+    }
 
     // Create new flat flow graph by flattening hierarchy
     d_ffg = d_owner->flatten();
@@ -111,8 +113,9 @@ void top_block_impl::start(int max_noutput_items)
     // enabled and if the PerfCounter option 'export' is turned on.
     prefs* p = prefs::singleton();
     if (p->get_bool("ControlPort", "on", false) &&
-        p->get_bool("PerfCounters", "export", false))
+        p->get_bool("PerfCounters", "export", false)) {
         d_ffg->enable_pc_rpc();
+    }
 
     d_scheduler = make_scheduler(d_ffg, d_max_noutput_items, d_catch_exceptions);
     d_state = RUNNING;
@@ -122,8 +125,9 @@ void top_block_impl::stop()
 {
     gr::thread::scoped_lock lock(d_mutex);
 
-    if (d_scheduler)
+    if (d_scheduler) {
         d_scheduler->stop();
+    }
 
     d_ffg.reset();
 
@@ -151,8 +155,9 @@ void top_block_impl::wait()
 
 void top_block_impl::wait_for_jobs()
 {
-    if (d_scheduler)
+    if (d_scheduler) {
         d_scheduler->wait();
+    }
 }
 
 // N.B. lock() and unlock() cannot be called from a flow graph
@@ -160,8 +165,9 @@ void top_block_impl::wait_for_jobs()
 void top_block_impl::lock()
 {
     gr::thread::scoped_lock lock(d_mutex);
-    if (d_scheduler)
+    if (d_scheduler) {
         d_scheduler->stop();
+    }
     d_lock_count++;
 }
 
@@ -175,8 +181,9 @@ void top_block_impl::unlock()
     }
 
     d_lock_count--;
-    if (d_lock_count > 0 || d_state == IDLE) // nothing to do
+    if (d_lock_count > 0 || d_state == IDLE) { // nothing to do
         return;
+    }
 
     restart();
     d_lock_cond.notify_all();
@@ -202,24 +209,27 @@ void top_block_impl::restart()
 
 std::string top_block_impl::edge_list()
 {
-    if (d_ffg)
+    if (d_ffg) {
         return d_ffg->edge_list();
-    else
+    } else {
         return "";
+    }
 }
 
 std::string top_block_impl::msg_edge_list()
 {
-    if (d_ffg)
+    if (d_ffg) {
         return d_ffg->msg_edge_list();
-    else
+    } else {
         return "";
+    }
 }
 
 void top_block_impl::dump()
 {
-    if (d_ffg)
+    if (d_ffg) {
         d_ffg->dump();
+    }
 }
 
 int top_block_impl::max_noutput_items() { return d_max_noutput_items; }
