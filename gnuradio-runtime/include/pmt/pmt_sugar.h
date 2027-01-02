@@ -156,6 +156,8 @@ static inline pmt_t mp(const pmt_t& e0,
     return make_tuple(e0, e1, e2, e3, e4, e5, e6, e7, e8, e9);
 }
 
+//! Make pmt bool
+static inline pmt_t mp(bool x) { return from_bool(x); }
 
 } /* namespace pmt */
 
