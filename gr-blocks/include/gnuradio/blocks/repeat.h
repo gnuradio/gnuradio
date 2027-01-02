@@ -37,8 +37,9 @@ public:
      *
      * \param itemsize stream itemsize
      * \param repeat number of times to repeat the input
+     * \param number_of_streams number of input and output streams
      */
-    static sptr make(size_t itemsize, int repeat);
+    static sptr make(size_t itemsize, int repeat, unsigned int number_of_streams = 1);
 
     /*!
      * \brief Return current interpolation

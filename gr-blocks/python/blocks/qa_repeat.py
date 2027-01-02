@@ -102,6 +102,85 @@ class test_repeat(gr_unittest.TestCase):
             self.assertEqual(t_in.key, t_out.key)
             self.assertEqual(t_in.value, t_out.value)
 
+    def run_multi_stream_fg(self, size, repetitions, nstreams, pass_nstreams=True):
+        tb = gr.top_block()
+        if pass_nstreams:
+            rpt = blocks.repeat(gr.sizeof_int, repetitions, nstreams)
+        else:
+            rpt = blocks.repeat(gr.sizeof_int, repetitions)
+        srcs_data = [
+            np.arange(s * size, (s + 1) * size, dtype=np.int32)
+            for s in range(nstreams)
+        ]
+        dsts = []
+        for s in range(nstreams):
+            src = blocks.vector_source_i(srcs_data[s])
+            dst = blocks.vector_sink_i()
+            tb.connect(src, (rpt, s))
+            tb.connect((rpt, s), dst)
+            dsts.append(dst)
+        tb.run()
+        for s in range(nstreams):
+            self.assertTrue(
+                np.array_equal(dsts[s].data(), srcs_data[s].repeat(repetitions)),
+                f"stream {s}, N = {size}, r = {repetitions}: not equal",
+            )
+
+    def test_multi_stream(self):
+        for size, repetitions in ((3**10 + 2, 3), (4, 5), (1000, 17)):
+            self.run_multi_stream_fg(size, repetitions, nstreams=3)
+
+    def test_multi_stream_default_arg(self):
+        self.run_multi_stream_fg(500, 7, nstreams=2, pass_nstreams=False)
+
+    def test_multi_stream_tag_propagation(self):
+        nstreams = 3
+        N = 1000
+        r = 17
+        rpt = blocks.repeat(gr.sizeof_int, r, nstreams)
+        all_tags_in = []
+        dsts = []
+        for s in range(nstreams):
+            tags_in = [
+                gr.tag_utils.python_to_tag((
+                    j,
+                    pmt.intern(f"test_tag_{s}"),
+                    pmt.from_long(s * N + j),
+                    pmt.PMT_NIL,
+                ))
+                for j in range(0, N, s + 1)
+            ]
+            all_tags_in.append(tags_in)
+            src = blocks.vector_source_i([s] * N, tags=tags_in)
+            dst = blocks.vector_sink_i()
+            self.tb.connect(src, (rpt, s))
+            self.tb.connect((rpt, s), dst)
+            dsts.append(dst)
+        self.tb.run()
+        for s in range(nstreams):
+            tags_in = all_tags_in[s]
+            tags_out = dsts[s].tags()
+            self.assertEqual(len(tags_in), len(tags_out))
+            for t_in, t_out in zip(tags_in, tags_out):
+                self.assertEqual(t_out.offset, r * t_in.offset)
+                self.assertEqual(t_in.key, t_out.key)
+                self.assertEqual(t_in.value, t_out.value)
+
+    def test_check_topology_mismatch(self):
+        src0 = blocks.vector_source_i([1, 2, 3])
+        src1 = blocks.vector_source_i([4, 5, 6])
+        rpt = blocks.repeat(gr.sizeof_int, 2)
+        dst0 = blocks.vector_sink_i()
+        self.tb.connect(src0, (rpt, 0))
+        self.tb.connect(src1, (rpt, 1))
+        self.tb.connect((rpt, 0), dst0)
+        with self.assertRaises(RuntimeError):
+            self.tb.run()
+
+    def test_invalid_number_of_streams(self):
+        with self.assertRaises(ValueError):
+            blocks.repeat(gr.sizeof_int, 2, 0)
+
 
 if __name__ == "__main__":
     gr_unittest.run(test_repeat)
