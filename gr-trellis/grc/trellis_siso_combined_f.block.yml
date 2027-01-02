@@ -42,6 +42,8 @@ parameters:
     label: Metric Type
     dtype: enum
     options: [trellis.TRELLIS_EUCLIDEAN, trellis.TRELLIS_HARD_SYMBOL, trellis.TRELLIS_HARD_BIT]
+    option_attributes:
+        val: [digital.TRELLIS_EUCLIDEAN, digital.TRELLIS_HARD_SYMBOL, digital.TRELLIS_HARD_BIT]
     option_labels: [Euclidean, Hard Symbol, Hard Bit]
 
 inputs:
@@ -57,10 +59,10 @@ outputs:
     dtype: float
 
 templates:
-    imports: from gnuradio import trellis
+    imports: from gnuradio import trellis, digital
     make: trellis.siso_combined_f(trellis.fsm(${fsm_args}), ${block_size}, ${init_state},
         ${final_state}, ${a_post_in}, ${a_post_out}, ${siso_type}, ${dim}, ${table},
-        ${metric_type})
+        ${metric_type.val})
     callbacks:
     - set_FSM(trellis.fsm(${fsm_args}))
     - set_K(${block_size})
@@ -71,7 +73,7 @@ templates:
     - set_SISO_TYPE(${siso_type})
     - set_D(${dim})
     - set_TABLE(${table})
-    - set_TYPE(${metric_type})
+    - set_TYPE(${metric_type.val})
 
 documentation: |-
     BCJR Algorithm combined with metric calculation. The fsm arguments are passed directly to the trellis.fsm() constructor.
