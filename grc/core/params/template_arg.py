@@ -13,10 +13,11 @@ class TemplateArg(str):
     The __call__ or () method can return the param evaluated to a raw python data type.
     """
 
-    def __new__(cls, param):
-        value = param.to_code()
+    def __new__(cls, param, code=None):
+        value = param.to_code() if code is None else code
         instance = str.__new__(cls, value)
         setattr(instance, '_param', param)
+        setattr(instance, '_code', code)
         return instance
 
     def __getitem__(self, item):
@@ -31,7 +32,26 @@ class TemplateArg(str):
             raise AttributeError()
 
     def __str__(self):
+        if self._code is not None:
+            return self._code
         return str(self._param.to_code())
+
+    def __bool__(self):
+        return bool(self._param.to_code())
+
+    def __int__(self):
+        if self._code is not None:
+            evaluated = self._param.get_evaluated()
+            if evaluated is not None:
+                return int(evaluated)
+        return int(self._param.to_code())
+
+    def __float__(self):
+        if self._code is not None:
+            evaluated = self._param.get_evaluated()
+            if evaluated is not None:
+                return float(evaluated)
+        return float(self._param.to_code())
 
     def __call__(self):
         return self._param.get_evaluated()

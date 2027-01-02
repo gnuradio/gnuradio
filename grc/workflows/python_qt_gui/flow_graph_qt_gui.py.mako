@@ -39,6 +39,7 @@ import signal
 from argparse import ArgumentParser
 from gnuradio.eng_arg import eng_float, intx
 from gnuradio import eng_notation
+from types import SimpleNamespace
 
 
 ########################################################
@@ -115,6 +116,7 @@ class ${class_name}(gr.top_block, QtWidgets.QWidget):
         self._lock = threading.RLock()
 % endif
         self.flowgraph_started = threading.Event()
+        self.all_params = {}
 ########################################################
 ##Create Parameters
 ##  Set the parameter to a property of self.

@@ -31,6 +31,7 @@ from gnuradio.filter import firdes
 from gnuradio.fft import window
 import sys
 import signal
+from types import SimpleNamespace
 
 ########################################################
 ##Prepare snippets
@@ -80,6 +81,7 @@ class ${class_name}(gr.top_block):
 
         self._lock = threading.RLock()
 % endif
+        self.all_params = {}
 ########################################################
 ##Create Parameters
 ##  Set the parameter to a property of self.

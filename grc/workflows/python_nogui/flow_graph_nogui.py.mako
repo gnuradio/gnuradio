@@ -34,6 +34,7 @@ import signal
 from argparse import ArgumentParser
 from gnuradio.eng_arg import eng_float, intx
 from gnuradio import eng_notation
+from types import SimpleNamespace
 
 ########################################################
 ##Prepare snippets
@@ -82,6 +83,7 @@ class ${class_name}(gr.top_block):
 
         self._lock = threading.RLock()
 % endif
+        self.all_params = {}
 ########################################################
 ##Create Parameters
 ##  Set the parameter to a property of self.
