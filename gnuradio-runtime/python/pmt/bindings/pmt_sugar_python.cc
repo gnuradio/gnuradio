@@ -26,6 +26,8 @@ void bind_pmt_sugar(py::module& m)
 
     m.def("mp", (pmt::pmt_t (*)(char const*)) & ::pmt::mp, py::arg("s"), D(mp, 1));
 
+    // must register bool parameter first, otherwise pybind converts bools to ints
+    m.def("mp", (pmt::pmt_t (*)(bool)) & ::pmt::mp, py::arg("x"), D(mp, 21));
 
     m.def("mp", (pmt::pmt_t (*)(long int)) & ::pmt::mp, py::arg("x"), D(mp, 2));
 

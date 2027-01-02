@@ -69,6 +69,8 @@ BOOST_AUTO_TEST_CASE(test_booleans)
     BOOST_CHECK_EQUAL(false, pmt::to_bool(pmt::PMT_F));
     BOOST_CHECK_EQUAL(true, pmt::to_bool(pmt::PMT_T));
     BOOST_CHECK_THROW(pmt::to_bool(sym), pmt::wrong_type);
+    BOOST_CHECK_EQUAL(pmt::mp(true), pmt::PMT_T);
+    BOOST_CHECK_EQUAL(pmt::mp(false), pmt::PMT_F);
 }
 
 BOOST_AUTO_TEST_CASE(test_integers)

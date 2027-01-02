@@ -816,7 +816,9 @@ void block::system_handler(pmt::pmt_t msg)
     // d_logger->info("system handler {:s}", msg);
     pmt::pmt_t op = pmt::car(msg);
     if (pmt::eqv(op, d_pmt_done)) {
-        d_finished = pmt::to_long(pmt::cdr(msg));
+        pmt::pmt_t finished = pmt::cdr(msg);
+        d_finished =
+            pmt::is_bool(finished) ? pmt::to_bool(finished) : pmt::to_long(finished);
         global_block_registry.notify_blk(d_symbol_name);
     } else {
         d_logger->warn("bad message op on system port!");
